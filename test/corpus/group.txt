@@ -23,18 +23,19 @@ group title (
         (keyword_group)
         (field
           (identifier))
-        (aggregate
-          (keyword_aggregate)
-          (tuple
-            (function_call
-              (field
-                (identifier))
-              (field
-                (identifier)))
-            (assignment
-              (identifier)
-              (field
-                (identifier)))))))))
+        (parenthesized
+          (aggregate
+            (keyword_aggregate)
+            (tuple
+              (function_call
+                (field
+                  (identifier))
+                (field
+                  (identifier)))
+              (assignment
+                (identifier)
+                (field
+                  (identifier))))))))))
 
 ================================================================================
 Simple group
@@ -64,18 +65,19 @@ group {title, country} (
             (identifier))
           (field
             (identifier)))
-        (aggregate
-          (keyword_aggregate)
-          (tuple
-            (function_call
-              (field
-                (identifier))
-              (field
-                (identifier)))
-            (assignment
-              (identifier)
-              (field
-                (identifier)))))))))
+        (parenthesized
+          (aggregate
+            (keyword_aggregate)
+            (tuple
+              (function_call
+                (field
+                  (identifier))
+                (field
+                  (identifier)))
+              (assignment
+                (identifier)
+                (field
+                  (identifier))))))))))
 
 ================================================================================
 Group sort take

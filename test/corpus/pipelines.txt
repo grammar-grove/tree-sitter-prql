@@ -363,11 +363,12 @@ derive {
             (binary_expression
               (field
                 (identifier))
-              (binary_expression
-                (literal
-                  (integer))
-                (field
-                  (identifier)))))
+              (parenthesized
+                (binary_expression
+                  (literal
+                    (integer))
+                  (field
+                    (identifier))))))
           (comment))))))
 
 ================================================================================
@@ -450,9 +451,10 @@ select {employees.employee_id, p.role, b.vision_coverage}
           (identifier)
           (field
             (identifier)))
-        (unary_expression
-          (field
-            (identifier))))
+        (parenthesized
+          (unary_expression
+            (field
+              (identifier)))))
       (joins
         (keyword_join)
         (named_argument
@@ -463,13 +465,14 @@ select {employees.employee_id, p.role, b.vision_coverage}
           (identifier)
           (field
             (identifier)))
-        (binary_expression
-          (field
-            (identifier)
-            (identifier))
-          (field
-            (identifier)
-            (identifier))))
+        (parenthesized
+          (binary_expression
+            (field
+              (identifier)
+              (identifier))
+            (field
+              (identifier)
+              (identifier)))))
       (select
         (keyword_select)
         (tuple

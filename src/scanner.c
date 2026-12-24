@@ -29,6 +29,8 @@ typedef struct {
 
 // The longest run of quotes that delimits a string.
 #define MAX_QUOTES 255
+// The most characters or escapes of a string that one token takes during error recovery.
+#define RECOVERY_CHUNK 256
 // Longer than every word the scanner looks for.
 #define WORD_SIZE 12
 
@@ -36,6 +38,10 @@ typedef struct {
 static const char *const TRANSFORMS[] = {"from",   "from_text", "derive", "filter", "select",
                                          "aggregate", "group",  "sort",   "take",   "window",
                                          "join",   "append",    "remove", "intersect", "loop"};
+// Reserved words that are names where `.`, `==` or `!=` touches them, as the compiler's keywords end only at a blank,
+// a closing bracket, `,`, `>` or `..`. `true` and `false` are literals.
+static const char *const RESERVED[] = {"case",   "enum",   "func", "import", "internal", "into",
+                                       "let",    "module", "null", "prql",   "type"};
 // Words that start a statement, even on the line of the previous one.
 static const char *const DECLARATIONS[] = {"let", "module", "type", "enum", "import"};
 
@@ -95,6 +101,7 @@ static bool scan_newline(TSLexer *lexer) {
 // The content of an f-string or s-string: up to a lone brace or the closing quotes.
 static bool scan_string_content(Scanner *scanner, TSLexer *lexer, bool recovering) {
     bool any = false;
+    unsigned read = 0;
     // An even run of quotes is an empty string: the start took all of it.
     if (scanner->count == 0) {
         scanner->quote = 0;
@@ -141,6 +148,11 @@ static bool scan_string_content(Scanner *scanner, TSLexer *lexer, bool recoverin
             }
         }
         any = true;
+        // Each error in a string rereads it from there, so a long rest is read in pieces to keep that linear.
+        if (recovering && ++read == RECOVERY_CHUNK) {
+            lexer->mark_end(lexer);
+            break;
+        }
     }
     return any && emit(lexer, STRING_CONTENT);
 }
@@ -293,6 +305,21 @@ static bool scan_datetime(TSLexer *lexer) {
     return at_end(lexer) && emit(lexer, token);
 }
 
+// A field access or a comparison with no blank before it.
+static bool touches_name(TSLexer *lexer) {
+    switch (lexer->lookahead) {
+    case '.':
+        advance(lexer);
+        return lexer->lookahead != '.';
+    case '=':
+    case '!':
+        advance(lexer);
+        return lexer->lookahead == '=';
+    default:
+        return false;
+    }
+}
+
 // A binary operator, a closing bracket or the end of the line: nothing that could be an argument follows.
 static bool follows_column(TSLexer *lexer) {
     bool spaced = false;
@@ -380,10 +407,9 @@ static bool scan_word(Scanner *scanner, TSLexer *lexer, const bool *valid_symbol
     if (spaced && valid_symbols[NEWLINE] && is_blank(lexer->lookahead) && CONTAINS(DECLARATIONS, word)) {
         return emit(lexer, NEWLINE);
     }
-    // `prql.version` is a name: the keyword is only the header's.
-    if (valid_symbols[COLUMN_NAME] && lexer->lookahead == '.' && strcmp(word, "prql") == 0) {
+    if (valid_symbols[COLUMN_NAME] && CONTAINS(RESERVED, word)) {
         lexer->mark_end(lexer);
-        return emit(lexer, COLUMN_NAME);
+        return touches_name(lexer) && emit(lexer, COLUMN_NAME);
     }
     if (valid_symbols[COLUMN_NAME] && CONTAINS(TRANSFORMS, word)) {
         lexer->mark_end(lexer);

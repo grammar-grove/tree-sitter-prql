@@ -41,30 +41,32 @@ filter (age > 25 && department != "IT")
     (transforms
       (filter
         (keyword_filter)
-        (binary_expression
+        (parenthesized
           (binary_expression
-            (field
-              (identifier))
-            (literal
-              (integer)))
-          (binary_expression
-            (field
-              (identifier))
-            (literal
-              (literal_string)))))
+            (binary_expression
+              (field
+                (identifier))
+              (literal
+                (integer)))
+            (binary_expression
+              (field
+                (identifier))
+              (literal
+                (literal_string))))))
       (filter
         (keyword_filter)
-        (binary_expression
+        (parenthesized
           (binary_expression
-            (field
-              (identifier))
-            (literal
-              (integer)))
-          (binary_expression
-            (field
-              (identifier))
-            (literal
-              (literal_string))))))))
+            (binary_expression
+              (field
+                (identifier))
+              (literal
+                (integer)))
+            (binary_expression
+              (field
+                (identifier))
+              (literal
+                (literal_string)))))))))
 
 ================================================================================
 Regex filter
@@ -84,8 +86,9 @@ filter (name ~= "Love")
     (transforms
       (filter
         (keyword_filter)
-        (binary_expression
-          (field
-            (identifier))
-          (literal
-            (literal_string)))))))
+        (parenthesized
+          (binary_expression
+            (field
+              (identifier))
+            (literal
+              (literal_string))))))))

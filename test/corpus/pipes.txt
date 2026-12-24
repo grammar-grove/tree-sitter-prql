@@ -55,16 +55,18 @@ derive {
     (parameter
       (identifier))
     (binary_expression
-      (binary_expression
-        (field
-          (identifier))
-        (field
-          (identifier)))
-      (binary_expression
-        (field
-          (identifier))
-        (field
-          (identifier)))))
+      (parenthesized
+        (binary_expression
+          (field
+            (identifier))
+          (field
+            (identifier))))
+      (parenthesized
+        (binary_expression
+          (field
+            (identifier))
+          (field
+            (identifier))))))
   (pipeline
     (from
       (keyword_from)

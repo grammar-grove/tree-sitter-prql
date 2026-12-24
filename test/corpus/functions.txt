@@ -16,11 +16,12 @@ derive temp_c = (fahrenheit_to_celsius temp_f)
     (parameter
       (identifier))
     (binary_expression
-      (binary_expression
-        (field
-          (identifier))
-        (literal
-          (integer)))
+      (parenthesized
+        (binary_expression
+          (field
+            (identifier))
+          (literal
+            (integer))))
       (literal
         (decimal_number))))
   (pipeline
@@ -33,11 +34,12 @@ derive temp_c = (fahrenheit_to_celsius temp_f)
         (keyword_derive)
         (assignment
           (identifier)
-          (function_call
-            (field
-              (identifier))
-            (field
-              (identifier))))))))
+          (parenthesized
+            (function_call
+              (field
+                (identifier))
+              (field
+                (identifier)))))))))
 
 ================================================================================
 Functions with default parameters
@@ -66,16 +68,18 @@ derive {
     (parameter
       (identifier))
     (binary_expression
-      (binary_expression
-        (field
-          (identifier))
-        (field
-          (identifier)))
-      (binary_expression
-        (field
-          (identifier))
-        (field
-          (identifier)))))
+      (parenthesized
+        (binary_expression
+          (field
+            (identifier))
+          (field
+            (identifier))))
+      (parenthesized
+        (binary_expression
+          (field
+            (identifier))
+          (field
+            (identifier))))))
   (pipeline
     (from
       (keyword_from)
@@ -87,23 +91,25 @@ derive {
         (tuple
           (assignment
             (identifier)
-            (function_call
-              (field
-                (identifier))
-              (literal
-                (integer))
-              (field
-                (identifier))))
+            (parenthesized
+              (function_call
+                (field
+                  (identifier))
+                (literal
+                  (integer))
+                (field
+                  (identifier)))))
           (assignment
             (identifier)
-            (function_call
-              (field
-                (identifier))
-              (named_argument
-                (identifier)
+            (parenthesized
+              (function_call
+                (field
+                  (identifier))
+                (named_argument
+                  (identifier)
+                  (literal
+                    (integer)))
                 (literal
-                  (integer)))
-              (literal
-                (integer))
-              (field
-                (identifier)))))))))
+                  (integer))
+                (field
+                  (identifier))))))))))

@@ -41,7 +41,8 @@ module.exports = grammar({
   word: ($) => $.identifier,
 
   // A newline ends a call. It is only a token where a call may end; elsewhere it is whitespace. A `..` followed
-  // by a space has no upper bound. A transform name that no argument can follow is a column name.
+  // by a space has no upper bound. A transform name that no argument can follow is a column name, and so is a
+  // reserved word that a `.` or a comparison touches.
   externals: ($) => [
     $._newline,
     $._range,
@@ -263,12 +264,11 @@ module.exports = grammar({
         $.range,
       ),
 
-    // One step in parentheses is only grouping; several make a `nested_pipeline`.
-    _parenthesized: ($) =>
-      choice(
-        seq("(", choice($.from, $._step), optional($._separators), ")"),
-        alias($._nested_pipeline, $.nested_pipeline),
-      ),
+    // One step in parentheses is grouping, several make a `nested_pipeline`. Both are nodes, so that a field holding
+    // one never lands on a parenthesis.
+    _parenthesized: ($) => choice($.parenthesized, alias($._nested_pipeline, $.nested_pipeline)),
+
+    parenthesized: ($) => seq("(", choice($.from, $._step), optional($._separators), ")"),
 
     _nested_pipeline: ($) =>
       seq("(", choice($.from, $._step), repeat1(seq($._separators, $._step)), optional($._separators), ")"),
@@ -328,7 +328,7 @@ module.exports = grammar({
     field: ($) =>
       prec.right(
         seq(
-          repeat(seq(field("table", $._name), token.immediate("."))),
+          repeat(seq(field("table", $._name), ".")),
           field("name", choice($._name, alias(token.immediate("*"), $.identifier))),
         ),
       ),

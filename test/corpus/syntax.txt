@@ -226,9 +226,10 @@ derive n = (name | text.upper)
             (keyword_filter)
             (field
               (identifier))))
-        (unary_expression
-          (field
-            (identifier))))
+        (parenthesized
+          (unary_expression
+            (field
+              (identifier)))))
       (append
         (keyword_append)
         (field
@@ -377,11 +378,12 @@ derive t = (tuple_map (func _ -> null) row)
       (identifier))
     (parameter
       (identifier))
-    (function_call
-      (field
-        (identifier))
-      (field
-        (identifier))))
+    (parenthesized
+      (function_call
+        (field
+          (identifier))
+        (field
+          (identifier)))))
   (function_definition
     (keyword_let)
     (identifier)
@@ -393,17 +395,19 @@ derive t = (tuple_map (func _ -> null) row)
       (keyword_derive)
       (assignment
         (identifier)
-        (function_call
-          (field
-            (identifier))
-          (lambda
-            (keyword_func)
-            (parameter
+        (parenthesized
+          (function_call
+            (field
               (identifier))
-            (literal
-              (keyword_null)))
-          (field
-            (identifier)))))))
+            (parenthesized
+              (lambda
+                (keyword_func)
+                (parameter
+                  (identifier))
+                (literal
+                  (keyword_null))))
+            (field
+              (identifier))))))))
 
 ================================================================================
 Variables holding pipelines and soft keywords as names
@@ -635,16 +639,17 @@ window rows:..0 (derive {t = sum x})
           (range
             (literal
               (integer))))
-        (derives
-          (keyword_derive)
-          (tuple
-            (assignment
-              (identifier)
-              (function_call
-                (field
-                  (identifier))
-                (field
-                  (identifier)))))))
+        (parenthesized
+          (derives
+            (keyword_derive)
+            (tuple
+              (assignment
+                (identifier)
+                (function_call
+                  (field
+                    (identifier))
+                  (field
+                    (identifier))))))))
       (filter
         (keyword_filter)
         (nested_pipeline
@@ -664,16 +669,17 @@ window rows:..0 (derive {t = sum x})
           (range
             (literal
               (integer))))
-        (derives
-          (keyword_derive)
-          (tuple
-            (assignment
-              (identifier)
-              (function_call
-                (field
-                  (identifier))
-                (field
-                  (identifier))))))))))
+        (parenthesized
+          (derives
+            (keyword_derive)
+            (tuple
+              (assignment
+                (identifier)
+                (function_call
+                  (field
+                    (identifier))
+                  (field
+                    (identifier)))))))))))
 
 ================================================================================
 A variable or function holding a from
@@ -800,11 +806,12 @@ let res = (add 1) 2
     (keyword_let)
     (identifier)
     (function_call
-      (function_call
-        (field
-          (identifier))
-        (literal
-          (integer)))
+      (parenthesized
+        (function_call
+          (field
+            (identifier))
+          (literal
+            (integer))))
       (literal
         (integer)))))
 
@@ -836,29 +843,31 @@ join b (==id)
           (integer)))
       (filter
         (keyword_filter)
-        (binary_expression
-          (binary_expression
-            (field
-              (identifier))
-            (literal
-              (integer)))
+        (parenthesized
           (binary_expression
             (binary_expression
               (field
                 (identifier))
               (literal
                 (integer)))
-            (field
-              (identifier)))))
+            (binary_expression
+              (binary_expression
+                (field
+                  (identifier))
+                (literal
+                  (integer)))
+              (field
+                (identifier))))))
       (derives
         (keyword_derive)
         (assignment
           (identifier)
-          (binary_expression
-            (field
-              (identifier))
-            (literal
-              (integer)))))
+          (parenthesized
+            (binary_expression
+              (field
+                (identifier))
+              (literal
+                (integer))))))
       (select
         (keyword_select)
         (tuple
@@ -883,9 +892,10 @@ join b (==id)
         (keyword_join)
         (field
           (identifier))
-        (unary_expression
-          (field
-            (identifier)))))))
+        (parenthesized
+          (unary_expression
+            (field
+              (identifier))))))))
 
 ================================================================================
 Interpolations in f-strings and s-strings
@@ -1055,60 +1065,66 @@ filter (
     (transforms
       (filter
         (keyword_filter)
-        (binary_expression
-          (field
-            (identifier))
-          (literal
-            (integer))))
-      (joins
-        (keyword_join)
-        (field
-          (identifier))
-        (binary_expression
-          (field
-            (identifier))
-          (field
-            (identifier)
-            (identifier))))
-      (derives
-        (keyword_derive)
-        (assignment
-          (identifier)
+        (parenthesized
           (binary_expression
-            (binary_expression
-              (field
-                (identifier))
-              (literal
-                (integer)))
+            (field
+              (identifier))
             (literal
               (integer)))))
       (joins
         (keyword_join)
         (field
           (identifier))
-        (binary_expression
-          (field
-            (identifier))
-          (field
-            (identifier)
-            (identifier))))
+        (parenthesized
+          (binary_expression
+            (field
+              (identifier))
+            (field
+              (identifier)
+              (identifier)))))
+      (derives
+        (keyword_derive)
+        (assignment
+          (identifier)
+          (binary_expression
+            (parenthesized
+              (binary_expression
+                (field
+                  (identifier))
+                (literal
+                  (integer))))
+            (literal
+              (integer)))))
+      (joins
+        (keyword_join)
+        (field
+          (identifier))
+        (parenthesized
+          (binary_expression
+            (field
+              (identifier))
+            (field
+              (identifier)
+              (identifier)))))
       (derives
         (keyword_derive)
         (tuple
           (assignment
             (identifier)
-            (binary_expression
-              (field
-                (identifier))
-              (literal
-                (integer))))))
+            (parenthesized
+              (binary_expression
+                (field
+                  (identifier))
+                (literal
+                  (integer)))))))
       (filter
         (keyword_filter)
-        (binary_expression
-          (field
-            (identifier))
-          (literal
-            (integer)))))))
+        (parenthesized
+          (binary_expression
+            (field
+              (identifier))
+            (literal
+              (integer))))))))
 
 ================================================================================
 A blank before and none after the operator keeps the argument
@@ -1170,11 +1186,12 @@ filter (
     (transforms
       (filter
         (keyword_filter)
-        (binary_expression
-          (field
-            (identifier))
-          (literal
-            (integer)))))))
+        (parenthesized
+          (binary_expression
+            (field
+              (identifier))
+            (literal
+              (integer))))))))
 
 ================================================================================
 An empty format spec
@@ -1217,3 +1234,121 @@ take 1
         (keyword_take)
         (literal
           (integer))))))
+
+================================================================================
+Fields holding a parenthesised step name the node, not its parentheses
+================================================================================
+
+derive x = (a + b) * c
+derive y = c - (d)
+(f) x:(g) (h)..(i)
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (derives
+      (keyword_derive)
+      (assignment
+        alias: (identifier)
+        value: (binary_expression
+          left: (parenthesized
+            (binary_expression
+              left: (field
+                name: (identifier))
+              right: (field
+                name: (identifier))))
+          right: (field
+            name: (identifier)))))
+    (transforms
+      (derives
+        (keyword_derive)
+        (assignment
+          alias: (identifier)
+          value: (binary_expression
+            left: (field
+              name: (identifier))
+            right: (parenthesized
+              (field
+                name: (identifier))))))
+      (function_call
+        name: (parenthesized
+          (field
+            name: (identifier)))
+        (named_argument
+          name: (identifier)
+          value: (parenthesized
+            (field
+              name: (identifier))))
+        (range
+          from: (parenthesized
+            (field
+              name: (identifier)))
+          till: (parenthesized
+            (field
+              name: (identifier))))))))
+
+================================================================================
+Reserved words touched by a dot or a comparison are names
+================================================================================
+
+module.world
+select type.id
+filter type=="x" && null!="y" && a.let.b
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (field
+      table: (identifier)
+      name: (identifier))
+    (transforms
+      (select
+        (keyword_select)
+        (field
+          table: (identifier)
+          name: (identifier)))
+      (filter
+        (keyword_filter)
+        (binary_expression
+          left: (binary_expression
+            left: (binary_expression
+              left: (field
+                name: (identifier))
+              right: (literal
+                (literal_string)))
+            right: (binary_expression
+              left: (field
+                name: (identifier))
+              right: (literal
+                (literal_string))))
+          right: (field
+            table: (identifier)
+            table: (identifier)
+            name: (identifier)))))))
+
+================================================================================
+Spaces around the dot of a field
+================================================================================
+
+select {a .b, a . b}
+sort .c
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (select
+      (keyword_select)
+      (tuple
+        (field
+          table: (identifier)
+          name: (identifier))
+        (field
+          table: (identifier)
+          name: (identifier))))
+    (transforms
+      (field
+        table: (identifier)
+        name: (identifier)))))

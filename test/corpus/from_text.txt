@@ -147,6 +147,7 @@ join y (==a)
         (keyword_join)
         (field
           (identifier))
-        (unary_expression
-          (field
-            (identifier)))))))
+        (parenthesized
+          (unary_expression
+            (field
+              (identifier))))))))

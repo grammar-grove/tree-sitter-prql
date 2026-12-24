@@ -18,13 +18,14 @@ join positions (employees.id==positions.employee_id)
         (keyword_join)
         (field
           (identifier))
-        (binary_expression
-          (field
-            (identifier)
-            (identifier))
-          (field
-            (identifier)
-            (identifier)))))))
+        (parenthesized
+          (binary_expression
+            (field
+              (identifier)
+              (identifier))
+            (field
+              (identifier)
+              (identifier))))))))
 
 ================================================================================
 Join with direction
@@ -50,13 +51,14 @@ join side:left positions (employees.id==positions.employee_id)
             (identifier)))
         (field
           (identifier))
-        (binary_expression
-          (field
-            (identifier)
-            (identifier))
-          (field
-            (identifier)
-            (identifier)))))))
+        (parenthesized
+          (binary_expression
+            (field
+              (identifier)
+              (identifier))
+            (field
+              (identifier)
+              (identifier))))))))
 
 ================================================================================
 Joins with alias
@@ -84,13 +86,14 @@ join side:left p=positions (employees.id==p.employee_id)
           (identifier)
           (field
             (identifier)))
-        (binary_expression
-          (field
-            (identifier)
-            (identifier))
-          (field
-            (identifier)
-            (identifier)))))))
+        (parenthesized
+          (binary_expression
+            (field
+              (identifier)
+              (identifier))
+            (field
+              (identifier)
+              (identifier))))))))
 
 ================================================================================
 Inner joins
@@ -112,6 +115,7 @@ join positions (==emp_no)
         (keyword_join)
         (field
           (identifier))
-        (unary_expression
-          (field
-            (identifier)))))))
+        (parenthesized
+          (unary_expression
+            (field
+              (identifier))))))))

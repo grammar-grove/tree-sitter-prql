@@ -81,11 +81,12 @@ derive gross_salary = (salary + payroll_tax)
         (keyword_derive)
         (assignment
           (identifier)
-          (binary_expression
-            (field
-              (identifier))
-            (field
-              (identifier))))))))
+          (parenthesized
+            (binary_expression
+              (field
+                (identifier))
+              (field
+                (identifier)))))))))
 
 ================================================================================
 Complex Derive
@@ -111,11 +112,12 @@ derive {
         (tuple
           (assignment
             (identifier)
-            (binary_expression
-              (field
-                (identifier))
-              (field
-                (identifier))))
+            (parenthesized
+              (binary_expression
+                (field
+                  (identifier))
+                (field
+                  (identifier)))))
           (assignment
             (identifier)
             (binary_expression
@@ -147,8 +149,9 @@ derive x = a + (a * b)
           (binary_expression
             (field
               (identifier))
-            (binary_expression
-              (field
-                (identifier))
-              (field
-                (identifier)))))))))
+            (parenthesized
+              (binary_expression
+                (field
+                  (identifier))
+                (field
+                  (identifier))))))))))
