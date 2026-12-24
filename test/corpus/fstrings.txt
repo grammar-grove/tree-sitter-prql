@@ -18,7 +18,15 @@ derive name = f"{c.last_name}, {c.first_name}"
         (keyword_derive)
         (assignment
           (identifier)
-          (f_string))))))
+          (f_string
+            (interpolation
+              (field
+                (identifier)
+                (identifier)))
+            (interpolation
+              (field
+                (identifier)
+                (identifier)))))))))
 
 ================================================================================
 S Strings
@@ -56,4 +64,7 @@ let average column -> s"AVG({column})"
     (identifier)
     (parameter
       (identifier))
-    (s_string)))
+    (s_string
+      (interpolation
+        (field
+          (identifier))))))

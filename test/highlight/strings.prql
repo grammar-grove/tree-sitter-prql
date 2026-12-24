@@ -14,3 +14,8 @@ aggregate {total = sum amount}
 join side:left x (==id)
 # <- keyword
 #    ^ attribute
+
+derive b = s"SUM({total:0})"
+#          ^ string
+#                 ^ field
+#                       ^ string.special

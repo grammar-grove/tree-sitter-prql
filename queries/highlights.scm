@@ -144,3 +144,12 @@
 ] @punctuation.delimiter
 
 (comment) @comment @spell
+
+(interpolation
+  ["{" "}"] @punctuation.special)
+
+(interpolation
+  (field
+    name: (identifier) @field))
+
+(format_spec) @string.special

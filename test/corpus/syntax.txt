@@ -57,18 +57,27 @@ derive c = f"""{a} "b" """
       (keyword_derive)
       (assignment
         (identifier)
-        (f_string)))
+        (f_string
+          (interpolation
+            (field
+              (identifier))))))
     (transforms
       (derives
         (keyword_derive)
         (assignment
           (identifier)
-          (s_string)))
+          (s_string
+            (interpolation
+              (field
+                (identifier))))))
       (derives
         (keyword_derive)
         (assignment
           (identifier)
-          (f_string))))))
+          (f_string
+            (interpolation
+              (field
+                (identifier)))))))))
 
 ================================================================================
 Calls end at a newline or a pipe
@@ -458,7 +467,7 @@ module m {
   type id = int || null
 }
 enum status {open = 1, closed = 2}
-import other.module
+import other.lib
 @{binding_strength=1}
 let row = [{id = 1, at = @2024-01-02T03:04:05Z}]
 from x
@@ -798,3 +807,225 @@ let res = (add 1) 2
           (integer)))
       (literal
         (integer)))))
+
+================================================================================
+Transform names at the start of a line or in parentheses
+================================================================================
+
+from a
+sort > 1
+filter (sort > 1 && take + 1 > from)
+derive x = (take - 1)
+select {sort.x, from = a, take = prql.version}
+sort -age
+join b (==id)
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (from
+      (keyword_from)
+      (field
+        (identifier)))
+    (transforms
+      (binary_expression
+        (field
+          (identifier))
+        (literal
+          (integer)))
+      (filter
+        (keyword_filter)
+        (binary_expression
+          (binary_expression
+            (field
+              (identifier))
+            (literal
+              (integer)))
+          (binary_expression
+            (binary_expression
+              (field
+                (identifier))
+              (literal
+                (integer)))
+            (field
+              (identifier)))))
+      (derives
+        (keyword_derive)
+        (assignment
+          (identifier)
+          (binary_expression
+            (field
+              (identifier))
+            (literal
+              (integer)))))
+      (select
+        (keyword_select)
+        (tuple
+          (field
+            (identifier)
+            (identifier))
+          (assignment
+            (identifier)
+            (field
+              (identifier)))
+          (assignment
+            (identifier)
+            (field
+              (identifier)
+              (identifier)))))
+      (sorts
+        (keyword_sort)
+        (unary_expression
+          (field
+            (identifier))))
+      (joins
+        (keyword_join)
+        (field
+          (identifier))
+        (unary_expression
+          (field
+            (identifier)))))))
+
+================================================================================
+Interpolations in f-strings and s-strings
+================================================================================
+
+derive a = f"{a} {{b}} {c.d:>2}"
+derive b = s"""SELECT "x" {type:0}"""
+derive c = f"" + s''
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (derives
+      (keyword_derive)
+      (assignment
+        (identifier)
+        (f_string
+          (interpolation
+            (field
+              (identifier)))
+          (interpolation
+            (field
+              (identifier)
+              (identifier))
+            (format_spec)))))
+    (transforms
+      (derives
+        (keyword_derive)
+        (assignment
+          (identifier)
+          (s_string
+            (interpolation
+              (field
+                (identifier))
+              (format_spec)))))
+      (derives
+        (keyword_derive)
+        (assignment
+          (identifier)
+          (binary_expression
+            (f_string)
+            (s_string)))))))
+
+================================================================================
+Strings delimited by five quotes and empty strings
+================================================================================
+
+derive a = '''''two '' quotes'''''
+derive b = ""
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (derives
+      (keyword_derive)
+      (assignment
+        (identifier)
+        (literal
+          (literal_string))))
+    (transforms
+      (derives
+        (keyword_derive)
+        (assignment
+          (identifier)
+          (literal
+            (literal_string)))))))
+
+================================================================================
+Declarations on one line
+================================================================================
+
+let a = 1 let b = 2
+from a let c = 3
+
+--------------------------------------------------------------------------------
+
+(program
+  (variable
+    (keyword_let)
+    (identifier)
+    (literal
+      (integer)))
+  (variable
+    (keyword_let)
+    (identifier)
+    (literal
+      (integer)))
+  (pipeline
+    (from
+      (keyword_from)
+      (field
+        (identifier))))
+  (variable
+    (keyword_let)
+    (identifier)
+    (literal
+      (integer))))
+
+================================================================================
+Dates and times before a range or a bracket
+================================================================================
+
+derive {a = @12:00..@13:00, b = @2024-01-01}
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (derives
+      (keyword_derive)
+      (tuple
+        (assignment
+          (identifier)
+          (range
+            (time)
+            (time)))
+        (assignment
+          (identifier)
+          (date))))))
+
+================================================================================
+Malformed dates
+:error
+================================================================================
+
+filter d > @2022-13
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+The old case braces
+:error
+================================================================================
+
+derive x = case {a => 1}
+
+--------------------------------------------------------------------------------
+
+

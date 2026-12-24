@@ -21,22 +21,8 @@ const BINARY = [
 ];
 const PREC = { RANGE: 8, UNARY: 9 };
 
-// A quoted string spans lines and takes backslash escapes; three quotes allow one or two quotes in the body.
-const ESCAPE = /\\(.|\r?\n)/;
-function quoted(quote) {
-  const plain = new RegExp(`[^${quote}\\\\]`);
-  return [
-    seq(quote, repeat(choice(plain, ESCAPE)), quote),
-    seq(
-      quote.repeat(3),
-      repeat(choice(plain, ESCAPE, seq(quote, choice(plain, ESCAPE)), seq(quote + quote, choice(plain, ESCAPE)))),
-      quote.repeat(3),
-    ),
-  ];
-}
-
-function prefixed(prefix) {
-  return token(seq(prefix, choice(...quoted('"'), ...quoted("'"))));
+function interpolated($, start) {
+  return seq(start, repeat(choice($._string_content, $.interpolation)), $._string_end);
 }
 
 // Statements, the last of which needs no separator.
@@ -55,15 +41,50 @@ module.exports = grammar({
   word: ($) => $.identifier,
 
   // A newline ends a call. It is only a token where a call may end; elsewhere it is whitespace. A `..` followed
-  // by a space has no upper bound.
-  externals: ($) => [$._newline, $._open_range],
+  // by a space has no upper bound. A transform name that no argument can follow is a column name.
+  externals: ($) => [
+    $._newline,
+    $._range,
+    $._open_range,
+    $._column_name,
+    $.literal_string,
+    $._f_string_start,
+    $._s_string_start,
+    $._string_content,
+    $._string_end,
+    $._interpolation_start,
+    $.date,
+    $.time,
+    $.timestamp,
+    $._error_sentinel,
+  ],
+
+  reserved: {
+    global: ($) => [
+      "case",
+      "enum",
+      "false",
+      "func",
+      "import",
+      "internal",
+      "into",
+      "let",
+      "module",
+      "null",
+      "prql",
+      "true",
+      "type",
+    ],
+    // Inside `{..}` of an f-string or s-string every name is a column.
+    none: (_) => [],
+  },
 
   // A backslash starting a line continues the previous one.
   extras: ($) => [/[\s\uFEFF]/, $.comment, "\\"],
 
   conflicts: ($) => [
     // `let f = a b -> ..` against `let x = a b`
-    [$.parameter, $.field],
+    [$.parameter, $._name],
     // `a - b` is a difference; `a (b)` is a call. The dynamic precedence of `unary_expression` decides.
     [$.function_call, $._expression],
   ],
@@ -105,8 +126,7 @@ module.exports = grammar({
 
     enum_definition: ($) => seq($.keyword_enum, field("name", $.identifier), $.tuple),
 
-    import_statement: ($) =>
-      seq($.keyword_import, optional(seq(field("alias", $.identifier), "=")), field("path", $.field)),
+    import_statement: ($) => seq($.keyword_import, optional(seq(field("alias", $._name), "=")), field("path", $.field)),
 
     variable: ($) =>
       prec.right(
@@ -216,12 +236,12 @@ module.exports = grammar({
 
     _argument: ($) => choice($.named_argument, alias($._argument_assignment, $.assignment), $._expression),
 
-    named_argument: ($) => seq(field("name", $.identifier), ":", field("value", $._expression)),
+    named_argument: ($) => seq(field("name", $._name), ":", field("value", $._expression)),
 
-    _argument_assignment: ($) => seq(field("alias", $.identifier), "=", field("value", $._expression)),
+    _argument_assignment: ($) => seq(field("alias", $._name), "=", field("value", $._expression)),
 
     // An alias for a whole call, as in a tuple item `total = sum x`.
-    assignment: ($) => seq(field("alias", $.identifier), "=", field("value", choice($.function_call, $._expression))),
+    assignment: ($) => seq(field("alias", $._name), "=", field("value", choice($.function_call, $._expression))),
 
     _expression: ($) =>
       choice(
@@ -260,14 +280,7 @@ module.exports = grammar({
     // Transforms are not items, so that their names can be column names: `{sort, take}`.
     _item: ($) => choice($.function_call, $.assignment, $._expression),
 
-    case: ($) =>
-      seq(
-        $.keyword_case,
-        choice(
-          seq("[", optional(commaList($.case_condition)), "]"),
-          seq("{", optional(commaList($.case_condition)), "}"),
-        ),
-      ),
+    case: ($) => seq($.keyword_case, "[", optional(commaList($.case_condition)), "]"),
 
     case_condition: ($) =>
       seq(
@@ -300,17 +313,23 @@ module.exports = grammar({
       choice(
         prec.right(
           PREC.RANGE,
-          seq(field("from", $._expression), field("operator", ".."), optional(field("till", $._expression))),
+          seq(
+            field("from", $._expression),
+            field("operator", alias($._range, "..")),
+            optional(field("till", $._expression)),
+          ),
         ),
         prec.right(PREC.RANGE, seq(field("from", $._expression), field("operator", alias($._open_range, "..")))),
         prec.right(PREC.RANGE, seq(field("operator", ".."), field("till", $._expression))),
       ),
 
+    _name: ($) => choice($.identifier, alias($._column_name, $.identifier)),
+
     field: ($) =>
       prec.right(
         seq(
-          repeat(seq(field("table", $.identifier), token.immediate("."))),
-          field("name", choice($.identifier, alias(token.immediate("*"), $.identifier))),
+          repeat(seq(field("table", $._name), token.immediate("."))),
+          field("name", choice($._name, alias(token.immediate("*"), $.identifier))),
         ),
       ),
 
@@ -330,16 +349,23 @@ module.exports = grammar({
     decimal_number: (_) => token(choice(/[0-9][0-9_]*\.[0-9][0-9_]*([eE][+-]?[0-9]+)?/, /[0-9][0-9_]*[eE][+-]?[0-9]+/)),
     duration: (_) => /[0-9][0-9_]*(microseconds|milliseconds|seconds|minutes|hours|days|weeks|months|years)/,
 
-    literal_string: (_) => token(choice(...quoted('"'), ...quoted("'"))),
-    f_string: (_) => prefixed("f"),
-    s_string: (_) => prefixed("s"),
+    f_string: ($) => interpolated($, $._f_string_start),
+    s_string: ($) => interpolated($, $._s_string_start),
+
+    _interpolated_field: ($) =>
+      seq(repeat(seq(field("table", $._interpolated_name), token.immediate("."))), field("name", $._interpolated_name)),
+    _interpolated_name: ($) => choice(reserved("none", $.identifier), alias($._column_name, $.identifier)),
+
+    // `{name}` or `{table.column:format}`.
+    interpolation: ($) =>
+      seq(
+        alias($._interpolation_start, "{"),
+        alias($._interpolated_field, $.field),
+        optional(seq(token.immediate(":"), alias(token.immediate(/[^}"']+/), $.format_spec))),
+        token.immediate("}"),
+      ),
     // A raw string has no escapes and ends on its own line.
     r_string: (_) => token(choice(/r"[^"\r\n]*"/, /r'[^'\r\n]*'/)),
-
-    date: (_) => /@[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}/,
-    time: (_) => /@[0-9]{2}(:[0-9]{2}(:[0-9]{2}(\.[0-9]{1,6})?)?)?(Z|[+-][0-9]{1,2}(:?[0-9]{2})?)?/,
-    timestamp: (_) =>
-      /@[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}T[0-9]{2}(:[0-9]{2}(:[0-9]{2}(\.[0-9]{1,6})?)?)?(Z|[+-][0-9]{1,2}(:?[0-9]{2})?)?/,
 
     param: (_) => /\$[\p{L}\p{N}_.]+/,
 
