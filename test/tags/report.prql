@@ -1,0 +1,8 @@
+let add_one x -> x + 1
+#   ^ definition.function
+
+let big_orders = (
+#   ^ definition.variable
+  from orders
+  filter amount > 100
+)

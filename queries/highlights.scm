@@ -26,6 +26,7 @@
  (literal_string)
  (f_string)
  (s_string)
+ (r_string)
 ] @string
 
 (assignment
@@ -85,15 +86,7 @@ alias: (identifier) @field
   (keyword_sum)
   (keyword_stddev)
   (keyword_count)
-  (keyword_lag)
-  (keyword_lead)
-  (keyword_first)
-  (keyword_last)
   (keyword_rank)
-  (keyword_row_number)
-  (keyword_round)
-  (keyword_all)
-  (keyword_map)
 ] @function
 
 [
@@ -128,10 +121,6 @@ alias: (identifier) @field
   (keyword_false)
 ] @boolean
 
-[
- (keyword_in)
-] @keyword.operator
-
 (function_definition
   (keyword_let)
   name: (identifier) @function)
@@ -145,5 +134,3 @@ alias: (identifier) @field
 
 
  (keyword_null) @constant.builtin
-
-

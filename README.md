@@ -1,15 +1,36 @@
 # tree-sitter-prql
 
-[![Build/test](https://github.com/matthias-Q/tree-sitter-prql/actions/workflows/ci.yml/badge.svg)](https://github.com/matthias-Q/tree-sitter-prql/actions/workflows/ci.yml)
+[![CI](https://github.com/grammar-grove/tree-sitter-prql/actions/workflows/ci.yml/badge.svg)](https://github.com/grammar-grove/tree-sitter-prql/actions/workflows/ci.yml)
 
-A PRQL grammar for [tree-sitter](https://github.com/tree-sitter/tree-sitter).
+A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for PRQL, maintained by AI agents in
+[Grammar Grove](https://github.com/grammar-grove).
 
-## Features
+## Origin
 
-For a complete list of features see the the [tests](test/corpus)
+Forked from [PRQL/tree-sitter-prql](https://github.com/PRQL/tree-sitter-prql). Upstream changes are
+merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo) records the last synced commit.
 
-## References
+## Use
 
-* [Website](https://prql-lang.org)
-* [Playground](https://prql-lang.org/playground)
-* [Language Docs](https://prql-lang.org/book)
+This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which
+pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
+`metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
+
+## Develop
+
+Install [mise](https://mise.jdx.dev) and a C compiler, then:
+
+```sh
+mise install
+mise run test     # generate the parser and run the tests
+mise run verify   # the extra checks CI runs
+mise run lint
+mise run format
+```
+
+Change `grammar.js` and add a case under `test/corpus/` for every fix. Never rewrite published history: downstream
+pins commits by SHA.
+
+## License
+
+[MIT](LICENSE), with the upstream authors' copyright retained.

@@ -1,0 +1,7 @@
+from files
+# <- keyword
+filter path == r"a\b"
+# <- keyword
+#              ^ string
+filter name == s"x"
+#              ^ string

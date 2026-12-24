@@ -1,0 +1,84 @@
+================================================================================
+R-string keeps backslashes and comment characters
+================================================================================
+
+from files
+filter path == r"C:\temp\new # 1"
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (from
+      (keyword_from)
+      (identifier))
+    (transforms
+      (filter
+        (keyword_filter)
+        (binary_expression
+          (field
+            (identifier))
+          (literal
+            (r_string)))))))
+
+================================================================================
+R-string in single and triple quotes
+================================================================================
+
+from files
+derive a = r'say "hi" \d'
+derive b = r"""one "two" \n"""
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (from
+      (keyword_from)
+      (identifier))
+    (transforms
+      (derives
+        (keyword_derive)
+        (term
+          (assignment
+            (field
+              (identifier))
+            (literal
+              (r_string)))))
+      (derives
+        (keyword_derive)
+        (term
+          (assignment
+            (field
+              (identifier))
+            (literal
+              (r_string))))))))
+
+================================================================================
+Comment characters inside a triple-quoted s-string
+================================================================================
+
+from employees
+derive b = s"""
+# not a comment
+"""
+take 5
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (from
+      (keyword_from)
+      (identifier))
+    (transforms
+      (derives
+        (keyword_derive)
+        (term
+          (assignment
+            (field
+              (identifier))
+            (s_string))))
+      (takes
+        (keyword_take)
+        (integer)))))

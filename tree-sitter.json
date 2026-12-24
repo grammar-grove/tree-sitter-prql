@@ -1,0 +1,30 @@
+{
+  "$schema": "https://tree-sitter.github.io/tree-sitter/assets/schemas/config.schema.json",
+  "grammars": [
+    {
+      "name": "prql",
+      "camelcase": "Prql",
+      "title": "PRQL",
+      "scope": "source.prql",
+      "path": ".",
+      "file-types": ["prql"],
+      "highlights": "queries/highlights.scm",
+      "injections": "queries/injections.scm",
+      "tags": "queries/tags.scm",
+      "injection-regex": "^prql$"
+    }
+  ],
+  "metadata": {
+    "version": "0.10.0",
+    "license": "MIT",
+    "description": "PRQL grammar for tree-sitter",
+    "authors": [
+      {
+        "name": "Matthias Queitsch"
+      }
+    ],
+    "links": {
+      "repository": "https://github.com/grammar-grove/tree-sitter-prql"
+    }
+  }
+}

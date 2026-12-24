@@ -515,6 +515,7 @@
   {
     "type": "comment",
     "named": true,
+    "extra": true,
     "fields": {}
   },
   {
@@ -944,6 +945,10 @@
         {
           "type": "literal_string",
           "named": true
+        },
+        {
+          "type": "r_string",
+          "named": true
         }
       ]
     }
@@ -1064,6 +1069,7 @@
   {
     "type": "program",
     "named": true,
+    "root": true,
     "fields": {},
     "children": {
       "multiple": true,
@@ -1532,23 +1538,11 @@
     "named": false
   },
   {
-    "type": "\"",
-    "named": false
-  },
-  {
-    "type": "\"\"\"",
-    "named": false
-  },
-  {
     "type": "#",
     "named": false
   },
   {
     "type": "&&",
-    "named": false
-  },
-  {
-    "type": "'",
     "named": false
   },
   {
@@ -1654,14 +1648,6 @@
   {
     "type": "bang",
     "named": true
-  },
-  {
-    "type": "f\"",
-    "named": false
-  },
-  {
-    "type": "f\"\"\"",
-    "named": false
   },
   {
     "type": "keyword_aggregate",
@@ -1837,15 +1823,12 @@
   },
   {
     "type": "pipe",
+    "named": true,
+    "extra": true
+  },
+  {
+    "type": "r_string",
     "named": true
-  },
-  {
-    "type": "s\"",
-    "named": false
-  },
-  {
-    "type": "s\"\"\"",
-    "named": false
   },
   {
     "type": "sql.ansi",
