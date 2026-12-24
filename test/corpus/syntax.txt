@@ -1029,3 +1029,191 @@ derive x = case {a => 1}
 --------------------------------------------------------------------------------
 
 
+
+================================================================================
+Columns named like transforms, without spaces around the operator
+================================================================================
+
+from t
+filter (sort==1)
+join u (window==u.window)
+derive x = (take-1) * 2
+join u (select==u.select)
+derive {x = (group+1)}
+filter (
+  group==1
+)
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (from
+      (keyword_from)
+      (field
+        (identifier)))
+    (transforms
+      (filter
+        (keyword_filter)
+        (binary_expression
+          (field
+            (identifier))
+          (literal
+            (integer))))
+      (joins
+        (keyword_join)
+        (field
+          (identifier))
+        (binary_expression
+          (field
+            (identifier))
+          (field
+            (identifier)
+            (identifier))))
+      (derives
+        (keyword_derive)
+        (assignment
+          (identifier)
+          (binary_expression
+            (binary_expression
+              (field
+                (identifier))
+              (literal
+                (integer)))
+            (literal
+              (integer)))))
+      (joins
+        (keyword_join)
+        (field
+          (identifier))
+        (binary_expression
+          (field
+            (identifier))
+          (field
+            (identifier)
+            (identifier))))
+      (derives
+        (keyword_derive)
+        (tuple
+          (assignment
+            (identifier)
+            (binary_expression
+              (field
+                (identifier))
+              (literal
+                (integer))))))
+      (filter
+        (keyword_filter)
+        (binary_expression
+          (field
+            (identifier))
+          (literal
+            (integer)))))))
+
+================================================================================
+A blank before and none after the operator keeps the argument
+================================================================================
+
+from t
+take ==id
+sort -age
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (from
+      (keyword_from)
+      (field
+        (identifier)))
+    (transforms
+      (takes
+        (keyword_take)
+        (unary_expression
+          (field
+            (identifier))))
+      (sorts
+        (keyword_sort)
+        (unary_expression
+          (field
+            (identifier)))))))
+
+================================================================================
+Literals and column names on their own line inside brackets
+================================================================================
+
+derive x = {
+  "a",
+  @2020-01-01,
+  f"{b}"
+}
+filter (
+  sort > 1
+)
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (derives
+      (keyword_derive)
+      (assignment
+        (identifier)
+        (tuple
+          (literal
+            (literal_string))
+          (date)
+          (f_string
+            (interpolation
+              (field
+                (identifier)))))))
+    (transforms
+      (filter
+        (keyword_filter)
+        (binary_expression
+          (field
+            (identifier))
+          (literal
+            (integer)))))))
+
+================================================================================
+An empty format spec
+================================================================================
+
+derive a = f"{a:}"
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (derives
+      (keyword_derive)
+      (assignment
+        (identifier)
+        (f_string
+          (interpolation
+            (field
+              (identifier))))))))
+
+================================================================================
+A malformed interpolation stays inside its string
+================================================================================
+
+derive a = f"{ a } filter x"
+take 1
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (derives
+      (keyword_derive)
+      (assignment
+        (identifier)
+        (f_string
+          (ERROR))))
+    (transforms
+      (takes
+        (keyword_take)
+        (literal
+          (integer))))))

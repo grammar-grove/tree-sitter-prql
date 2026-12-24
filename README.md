@@ -22,6 +22,8 @@ Input that the PRQL compiler rejects is not always an error here:
 
 - Unknown transforms and wrong argument types parse as function calls.
 - `1 .. 5`, with a space before the dots, is not a range. As in the compiler's lexer, `..` binds only what touches it.
+- A transform name followed by a blank and then `-`, `+` or `==` with no blank after it, as in `sort -age`, is the
+  transform with that argument, not an operation on a column. Write `sort - age` or `sort-age` for the column.
 - One-digit months and days (`@2024-1-5`) and short timezones (`+02`) are accepted.
 
 ## Develop

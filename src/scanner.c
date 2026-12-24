@@ -93,7 +93,7 @@ static bool scan_newline(TSLexer *lexer) {
 }
 
 // The content of an f-string or s-string: up to a lone brace or the closing quotes.
-static bool scan_string_content(Scanner *scanner, TSLexer *lexer) {
+static bool scan_string_content(Scanner *scanner, TSLexer *lexer, bool recovering) {
     bool any = false;
     // An even run of quotes is an empty string: the start took all of it.
     if (scanner->count == 0) {
@@ -121,15 +121,17 @@ static bool scan_string_content(Scanner *scanner, TSLexer *lexer) {
                 }
                 break;
             }
-        } else if (c == '{' || c == '}') {
+        } else if ((c == '{' || c == '}') && !recovering) {
             advance(lexer);
             if (lexer->lookahead != c) {
-                // `{name}` takes no space after the brace.
-                if (!any && c == '{' && !iswspace(lexer->lookahead)) {
-                    lexer->mark_end(lexer);
-                    return emit(lexer, INTERPOLATION_START);
+                if (any) {
+                    break;
                 }
-                break;
+                lexer->mark_end(lexer);
+                // `{name}` takes no space after the brace. Any other lone brace is a token that no rule takes, which
+                // confines the error to it and leaves the rest of the string a string.
+                bool opens = c == '{' && !iswspace(lexer->lookahead);
+                return emit(lexer, opens ? INTERPOLATION_START : ERROR_SENTINEL);
             }
             advance(lexer);
         } else {
@@ -293,8 +295,10 @@ static bool scan_datetime(TSLexer *lexer) {
 
 // A binary operator, a closing bracket or the end of the line: nothing that could be an argument follows.
 static bool follows_column(TSLexer *lexer) {
+    bool spaced = false;
     while (is_blank(lexer->lookahead)) {
         advance(lexer);
+        spaced = true;
     }
     int32_t c = lexer->lookahead;
     switch (c) {
@@ -322,16 +326,16 @@ static bool follows_column(TSLexer *lexer) {
         return lexer->lookahead == '=';
     case '+':
     case '-':
-        // `take - 1` is a difference, `sort -age` sorts.
+        // `take-1` and `take - 1` are differences, `sort -age` sorts.
         advance(lexer);
-        return iswspace(lexer->lookahead);
+        return !spaced || iswspace(lexer->lookahead);
     case '=':
         advance(lexer);
         if (lexer->lookahead != '=') {
             return true; // an alias
         }
         advance(lexer);
-        return iswspace(lexer->lookahead); // `==id` is an argument of `join`
+        return !spaced || iswspace(lexer->lookahead); // `take ==id` has an argument
     default:
         return lexer->eof(lexer);
     }
@@ -390,15 +394,19 @@ static bool scan_word(Scanner *scanner, TSLexer *lexer, const bool *valid_symbol
 
 bool tree_sitter_prql_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
     Scanner *scanner = payload;
-    // During error recovery every symbol is valid. Only strings are still read, so that their text is not parsed.
+    // During error recovery every symbol is valid. Only strings are still read, so that their text is not parsed: the
+    // rest of an open f-string or s-string, or a whole literal string.
     if (valid_symbols[ERROR_SENTINEL]) {
+        if (scanner->quote != 0) {
+            return scan_string_content(scanner, lexer, true);
+        }
         while (iswspace(lexer->lookahead)) {
             lexer->advance(lexer, true);
         }
         return (lexer->lookahead == '"' || lexer->lookahead == '\'') && scan_literal_string(lexer);
     }
     if (valid_symbols[STRING_CONTENT] || valid_symbols[STRING_END]) {
-        return scanner->quote != 0 && scan_string_content(scanner, lexer);
+        return scanner->quote != 0 && scan_string_content(scanner, lexer, false);
     }
 
     bool spaced = false;
@@ -407,10 +415,16 @@ bool tree_sitter_prql_external_scanner_scan(void *payload, TSLexer *lexer, const
         spaced = true;
     }
 
-    int32_t c = lexer->lookahead;
-    if (c == '\n') {
-        return valid_symbols[NEWLINE] && scan_newline(lexer);
+    if (lexer->lookahead == '\n' && valid_symbols[NEWLINE]) {
+        return scan_newline(lexer);
     }
+    // Where no newline token is wanted, a newline is a space like any other: the token after it is still ours.
+    while (iswspace(lexer->lookahead)) {
+        lexer->advance(lexer, true);
+        spaced = true;
+    }
+
+    int32_t c = lexer->lookahead;
     if (iswalpha(c)) {
         return scan_word(scanner, lexer, valid_symbols, spaced);
     }

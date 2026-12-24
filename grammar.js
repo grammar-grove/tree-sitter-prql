@@ -361,7 +361,7 @@ module.exports = grammar({
       seq(
         alias($._interpolation_start, "{"),
         alias($._interpolated_field, $.field),
-        optional(seq(token.immediate(":"), alias(token.immediate(/[^}"']+/), $.format_spec))),
+        optional(seq(token.immediate(":"), optional(alias(token.immediate(/[^}"']+/), $.format_spec)))),
         token.immediate("}"),
       ),
     // A raw string has no escapes and ends on its own line.

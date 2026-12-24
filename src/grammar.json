@@ -2984,16 +2984,24 @@
                   }
                 },
                 {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "IMMEDIATE_TOKEN",
-                    "content": {
-                      "type": "PATTERN",
-                      "value": "[^}\"']+"
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "IMMEDIATE_TOKEN",
+                        "content": {
+                          "type": "PATTERN",
+                          "value": "[^}\"']+"
+                        }
+                      },
+                      "named": true,
+                      "value": "format_spec"
+                    },
+                    {
+                      "type": "BLANK"
                     }
-                  },
-                  "named": true,
-                  "value": "format_spec"
+                  ]
                 }
               ]
             },
