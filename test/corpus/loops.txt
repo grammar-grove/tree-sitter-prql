@@ -14,11 +14,12 @@ loop (
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (loop
         (keyword_loop)
-        (transforms
+        (nested_pipeline
           (filter
             (keyword_filter)
             (binary_expression
@@ -28,12 +29,10 @@ loop (
                 (integer))))
           (select
             (keyword_select)
-            (term
-              (assignment
+            (assignment
+              (identifier)
+              (binary_expression
                 (field
                   (identifier))
-                (binary_expression
-                  (field
-                    (identifier))
-                  (literal
-                    (integer)))))))))))
+                (literal
+                  (integer))))))))))

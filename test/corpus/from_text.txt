@@ -18,31 +18,29 @@ derive {
   (pipeline
     (from_text
       (keyword_from_text)
-      (literal))
+      (literal
+        (literal_string)))
     (transforms
       (derives
         (keyword_derive)
-        (term
+        (tuple
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (binary_expression
               (field
                 (identifier))
               (field
-                (identifier)))))
-        (term
+                (identifier))))
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (binary_expression
-              (literal
-                (integer))
               (binary_expression
                 (literal
                   (integer))
                 (literal
-                  (integer))))))))))
+                  (integer)))
+              (literal
+                (integer)))))))))
 
 ================================================================================
 From text csv
@@ -64,33 +62,33 @@ derive {
   (pipeline
     (from_text
       (keyword_from_text)
-      (keyword_format)
-      (keyword_csv)
-      (literal))
+      (named_argument
+        (identifier)
+        (field
+          (identifier)))
+      (literal
+        (literal_string)))
     (transforms
       (derives
         (keyword_derive)
-        (term
+        (tuple
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (binary_expression
               (field
                 (identifier))
               (field
-                (identifier)))))
-        (term
+                (identifier))))
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (binary_expression
-              (literal
-                (integer))
               (binary_expression
                 (literal
                   (integer))
                 (literal
-                  (integer))))))))))
+                  (integer)))
+              (literal
+                (integer)))))))))
 
 ================================================================================
 From text json
@@ -122,27 +120,33 @@ join y (==a)
     (identifier)
     (from_text
       (keyword_from_text)
-      (keyword_format)
-      (keyword_json)
-      (literal)))
+      (named_argument
+        (identifier)
+        (field
+          (identifier)))
+      (literal
+        (literal_string))))
   (variable
     (keyword_let)
     (identifier)
     (from_text
       (keyword_from_text)
-      (keyword_format)
-      (keyword_json)
-      (literal)))
+      (named_argument
+        (identifier)
+        (field
+          (identifier)))
+      (literal
+        (literal_string))))
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (joins
         (keyword_join)
-        (term
+        (field
           (identifier))
-        (conditions
-          (term
-            (field
-              (identifier))))))))
+        (unary_expression
+          (field
+            (identifier)))))))

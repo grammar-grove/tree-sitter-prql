@@ -14,32 +14,31 @@ derive distance = case {
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (assignment
-            (field
-              (identifier))
-            (case
-              (keyword_case)
-              (case_condition
-                (binary_expression
-                  (field
-                    (identifier))
-                  (literal
-                    (literal_string)))
+        (assignment
+          (identifier)
+          (case
+            (keyword_case)
+            (case_condition
+              (binary_expression
+                (field
+                  (identifier))
                 (literal
-                  (integer)))
-              (case_condition
-                (binary_expression
-                  (field
-                    (identifier))
-                  (literal
-                    (literal_string)))
+                  (literal_string)))
+              (literal
+                (integer)))
+            (case_condition
+              (binary_expression
+                (field
+                  (identifier))
                 (literal
-                  (integer))))))))))
+                  (literal_string)))
+              (literal
+                (integer)))))))))
 
 ================================================================================
 Case with default
@@ -58,34 +57,33 @@ derive distance = case {
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (assignment
-            (field
-              (identifier))
-            (case
-              (keyword_case)
-              (case_condition
-                (binary_expression
-                  (field
-                    (identifier))
-                  (literal
-                    (literal_string)))
+        (assignment
+          (identifier)
+          (case
+            (keyword_case)
+            (case_condition
+              (binary_expression
+                (field
+                  (identifier))
                 (literal
-                  (integer)))
-              (case_condition
-                (binary_expression
-                  (field
-                    (identifier))
-                  (literal
-                    (literal_string)))
+                  (literal_string)))
+              (literal
+                (integer)))
+            (case_condition
+              (binary_expression
+                (field
+                  (identifier))
                 (literal
-                  (integer)))
-              (case_condition
-                (literal
-                  (keyword_true))
-                (literal
-                  (literal_string))))))))))
+                  (literal_string)))
+              (literal
+                (integer)))
+            (case_condition
+              (literal
+                (keyword_true))
+              (literal
+                (literal_string)))))))))

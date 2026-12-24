@@ -11,11 +11,13 @@ sort age
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (sorts
         (keyword_sort)
-        (identifier)))))
+        (field
+          (identifier))))))
 
 ================================================================================
 Simple sort with direction
@@ -30,12 +32,15 @@ sort {-age}
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (sorts
         (keyword_sort)
-        (direction)
-        (identifier)))))
+        (tuple
+          (unary_expression
+            (field
+              (identifier))))))))
 
 ================================================================================
 Multiple sorts with direction
@@ -50,12 +55,17 @@ sort {age, -tenure, +salary}
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (sorts
         (keyword_sort)
-        (identifier)
-        (direction)
-        (identifier)
-        (direction)
-        (identifier)))))
+        (tuple
+          (field
+            (identifier))
+          (unary_expression
+            (field
+              (identifier)))
+          (unary_expression
+            (field
+              (identifier))))))))

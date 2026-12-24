@@ -17,26 +17,31 @@ from top_50
   (variable
     (keyword_let)
     (identifier)
-    (pipeline
+    (nested_pipeline
       (from
         (keyword_from)
-        (identifier))
-      (transforms
-        (sorts
-          (keyword_sort)
-          (identifier))
-        (takes
-          (keyword_take)
-          (integer))
-        (aggregate
-          (keyword_aggregate)
+        (field
+          (identifier)))
+      (sorts
+        (keyword_sort)
+        (field
+          (identifier)))
+      (takes
+        (keyword_take)
+        (literal
+          (integer)))
+      (aggregate
+        (keyword_aggregate)
+        (tuple
           (assignment
-            (field
-              (identifier))
-            (keyword_sum)
-            (field
-              (identifier)))))))
+            (identifier)
+            (function_call
+              (field
+                (identifier))
+              (field
+                (identifier))))))))
   (pipeline
     (from
       (keyword_from)
-      (identifier))))
+      (field
+        (identifier)))))

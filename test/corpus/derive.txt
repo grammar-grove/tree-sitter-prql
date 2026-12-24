@@ -11,19 +11,18 @@ derive gross_salary = salary + payroll_tax
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (assignment
+        (assignment
+          (identifier)
+          (binary_expression
             (field
               (identifier))
-            (binary_expression
-              (field
-                (identifier))
-              (field
-                (identifier)))))))))
+            (field
+              (identifier))))))))
 
 ================================================================================
 Multiple Derive
@@ -41,23 +40,21 @@ derive {
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
+        (tuple
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (binary_expression
               (field
                 (identifier))
               (field
-                (identifier)))))
-        (term
+                (identifier))))
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (binary_expression
               (field
                 (identifier))
@@ -77,19 +74,18 @@ derive gross_salary = (salary + payroll_tax)
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (assignment
+        (assignment
+          (identifier)
+          (binary_expression
             (field
               (identifier))
-            (binary_expression
-              (field
-                (identifier))
-              (field
-                (identifier)))))))))
+            (field
+              (identifier))))))))
 
 ================================================================================
 Complex Derive
@@ -107,23 +103,21 @@ derive {
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
+        (tuple
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (binary_expression
               (field
                 (identifier))
               (field
-                (identifier)))))
-        (term
+                (identifier))))
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (binary_expression
               (field
                 (identifier))
@@ -143,19 +137,18 @@ derive x = a + (a * b)
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (assignment
+        (assignment
+          (identifier)
+          (binary_expression
             (field
               (identifier))
             (binary_expression
               (field
                 (identifier))
-              (binary_expression
-                (field
-                  (identifier))
-                (field
-                  (identifier))))))))))
+              (field
+                (identifier)))))))))

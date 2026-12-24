@@ -16,24 +16,25 @@ group title (
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (group
         (keyword_group)
-        (term
-          (field
-            (identifier)))
+        (field
+          (identifier))
         (aggregate
           (keyword_aggregate)
-          (aggregate_operation
-            (keyword_average)
-            (field
-              (identifier)))
-          (assignment
-            (field
-              (identifier))
-            (field
-              (identifier))))))))
+          (tuple
+            (function_call
+              (field
+                (identifier))
+              (field
+                (identifier)))
+            (assignment
+              (identifier)
+              (field
+                (identifier)))))))))
 
 ================================================================================
 Simple group
@@ -53,27 +54,28 @@ group {title, country} (
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (group
         (keyword_group)
-        (term
+        (tuple
           (field
-            (identifier)))
-        (term
+            (identifier))
           (field
             (identifier)))
         (aggregate
           (keyword_aggregate)
-          (aggregate_operation
-            (keyword_average)
-            (field
-              (identifier)))
-          (assignment
-            (field
-              (identifier))
-            (field
-              (identifier))))))))
+          (tuple
+            (function_call
+              (field
+                (identifier))
+              (field
+                (identifier)))
+            (assignment
+              (identifier)
+              (field
+                (identifier)))))))))
 
 ================================================================================
 Group sort take
@@ -89,14 +91,17 @@ take 1
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (sorts
         (keyword_sort)
-        (identifier))
+        (field
+          (identifier)))
       (takes
         (keyword_take)
-        (integer)))))
+        (literal
+          (integer))))))
 
 ================================================================================
 Group one column; sort and take
@@ -114,20 +119,23 @@ group role (
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (group
         (keyword_group)
-        (term
-          (field
-            (identifier)))
-        (sorts
-          (keyword_sort)
+        (field
           (identifier))
-        (comment)
-        (takes
-          (keyword_take)
-          (integer))))))
+        (nested_pipeline
+          (sorts
+            (keyword_sort)
+            (field
+              (identifier)))
+          (comment)
+          (takes
+            (keyword_take)
+            (literal
+              (integer))))))))
 
 ================================================================================
 Default windows
@@ -143,16 +151,16 @@ derive rnk = rank
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (sorts
         (keyword_sort)
-        (identifier))
+        (field
+          (identifier)))
       (derives
         (keyword_derive)
-        (term
-          (assignment
-            (field
-              (identifier))
-            (field
-              (identifier))))))))
+        (assignment
+          (identifier)
+          (field
+            (identifier)))))))

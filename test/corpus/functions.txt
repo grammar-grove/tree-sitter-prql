@@ -22,23 +22,22 @@ derive temp_c = (fahrenheit_to_celsius temp_f)
         (literal
           (integer)))
       (literal
-        (decimal_number
-          (integer)))))
+        (decimal_number))))
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (assignment
+        (assignment
+          (identifier)
+          (function_call
             (field
               (identifier))
-            (function_call
-              (identifier)
-              (parameter
-                (identifier)))))))))
+            (field
+              (identifier))))))))
 
 ================================================================================
 Functions with default parameters
@@ -80,33 +79,31 @@ derive {
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
+        (tuple
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (function_call
-              (identifier)
-              (parameter
-                (literal
-                  (integer)))
-              (parameter
-                (identifier)))))
-        (term
+              (field
+                (identifier))
+              (literal
+                (integer))
+              (field
+                (identifier))))
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (function_call
-              (identifier)
-              (parameter
+              (field
+                (identifier))
+              (named_argument
                 (identifier)
                 (literal
                   (integer)))
-              (parameter
-                (literal
-                  (integer)))
-              (parameter
+              (literal
+                (integer))
+              (field
                 (identifier)))))))))

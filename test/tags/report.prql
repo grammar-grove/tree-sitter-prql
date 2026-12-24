@@ -6,3 +6,9 @@ let big_orders = (
   from orders
   filter amount > 100
 )
+
+module shop {
+#      ^ definition.module
+  type money = float
+#      ^ definition.type
+}

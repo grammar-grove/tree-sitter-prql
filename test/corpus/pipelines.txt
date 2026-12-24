@@ -10,7 +10,8 @@ from employees
   (pipeline
     (from
       (keyword_from)
-      (identifier))))
+      (field
+        (identifier)))))
 
 ================================================================================
 From with backticks
@@ -24,7 +25,8 @@ from `employees`
   (pipeline
     (from
       (keyword_from)
-      (identifier))))
+      (field
+        (identifier)))))
 
 ================================================================================
 From with schema.table
@@ -38,7 +40,8 @@ from `employees.names`
   (pipeline
     (from
       (keyword_from)
-      (identifier))))
+      (field
+        (identifier)))))
 
 ================================================================================
 Simple pipeline with tansform
@@ -53,13 +56,13 @@ derive gross_salary
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (field
-            (identifier)))))))
+        (field
+          (identifier))))))
 
 ================================================================================
 Simple pipeline with tansform and sort
@@ -75,16 +78,17 @@ sort gross_salary
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (field
-            (identifier))))
+        (field
+          (identifier)))
       (sorts
         (keyword_sort)
-        (identifier)))))
+        (field
+          (identifier))))))
 
 ================================================================================
 Full example CTE
@@ -101,22 +105,26 @@ take 10..100
   (pipeline
     (from
       (keyword_from)
-      (identifier)
-      (identifier))
+      (assignment
+        (identifier)
+        (field
+          (identifier))))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (field
-            (identifier))))
+        (field
+          (identifier)))
       (sorts
         (keyword_sort)
-        (identifier))
+        (field
+          (identifier)))
       (takes
         (keyword_take)
         (range
-          (integer)
-          (integer))))))
+          (literal
+            (integer))
+          (literal
+            (integer)))))))
 
 ================================================================================
 Pipeline with aliased column select
@@ -131,15 +139,16 @@ select e.first_name
   (pipeline
     (from
       (keyword_from)
-      (identifier)
-      (identifier))
+      (assignment
+        (identifier)
+        (field
+          (identifier))))
     (transforms
       (select
         (keyword_select)
-        (term
-          (field
-            (identifier)
-            (identifier)))))))
+        (field
+          (identifier)
+          (identifier))))))
 
 ================================================================================
 Pipeline with column select
@@ -155,7 +164,8 @@ select {first_name, last_name}
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (filter
         (keyword_filter)
@@ -166,10 +176,9 @@ select {first_name, last_name}
             (literal_string))))
       (select
         (keyword_select)
-        (term
+        (tuple
           (field
-            (identifier)))
-        (term
+            (identifier))
           (field
             (identifier)))))))
 
@@ -194,48 +203,40 @@ derive {
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
+        (tuple
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (literal
-              (integer))))
-        (term
+              (integer)))
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (literal
               (integer)))))
       (derives
         (keyword_derive)
-        (term
+        (tuple
           (assignment
+            (identifier)
             (field
-              (identifier))
-            (field
-              (identifier))))
-        (term
+              (identifier)))
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (field
               (identifier)))))
       (derives
         (keyword_derive)
-        (term
+        (tuple
           (assignment
+            (identifier)
             (field
-              (identifier))
-            (field
-              (identifier))))
-        (term
+              (identifier)))
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (field
               (identifier))))))))
 
@@ -255,19 +256,21 @@ aggregate {
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (aggregate
         (keyword_aggregate)
-        (aggregate_operation
-          (keyword_average)
-          (field
-            (identifier)))
-        (assignment
-          (field
-            (identifier))
-          (field
-            (identifier)))))))
+        (tuple
+          (function_call
+            (field
+              (identifier))
+            (field
+              (identifier)))
+          (assignment
+            (identifier)
+            (field
+              (identifier))))))))
 
 ================================================================================
 Comments
@@ -281,7 +284,8 @@ from employees # comment
   (pipeline
     (from
       (keyword_from)
-      (identifier)))
+      (field
+        (identifier))))
   (comment))
 
 ================================================================================
@@ -297,25 +301,26 @@ take 10
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (select
         (keyword_select)
-        (term
+        (tuple
           (field
-            (identifier)))
-        (term
+            (identifier))
           (field
-            (identifier)))
-        (term
+            (identifier))
           (field
             (identifier))))
       (sorts
         (keyword_sort)
-        (identifier))
+        (field
+          (identifier)))
       (takes
         (keyword_take)
-        (integer)))))
+        (literal
+          (integer))))))
 
 ================================================================================
 Expressions
@@ -332,33 +337,29 @@ derive {
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
+        (tuple
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (binary_expression
               (field
                 (identifier))
               (field
-                (identifier)))))
-        (term
+                (identifier))))
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (binary_expression
               (field
                 (identifier))
               (field
-                (identifier)))))
-        (comment)
-        (term
+                (identifier))))
+          (comment)
           (assignment
-            (field
-              (identifier))
+            (identifier)
             (binary_expression
               (field
                 (identifier))
@@ -366,8 +367,8 @@ derive {
                 (literal
                   (integer))
                 (field
-                  (identifier))))))
-        (comment)))))
+                  (identifier)))))
+          (comment))))))
 
 ================================================================================
 Friendly Numbers
@@ -382,7 +383,8 @@ filter salary >= 1000_000
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (filter
         (keyword_filter)
@@ -408,19 +410,22 @@ group role (
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (group
         (keyword_group)
-        (term
-          (field
-            (identifier)))
-        (sorts
-          (keyword_sort)
+        (field
           (identifier))
-        (takes
-          (keyword_take)
-          (integer))))))
+        (nested_pipeline
+          (sorts
+            (keyword_sort)
+            (field
+              (identifier)))
+          (takes
+            (keyword_take)
+            (literal
+              (integer))))))))
 
 ================================================================================
 Joins
@@ -436,43 +441,44 @@ select {employees.employee_id, p.role, b.vision_coverage}
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (joins
         (keyword_join)
-        (term
+        (assignment
           (identifier)
-          (identifier))
-        (conditions
-          (term
-            (field
-              (identifier)))))
+          (field
+            (identifier)))
+        (unary_expression
+          (field
+            (identifier))))
       (joins
         (keyword_join)
-        (keyword_side)
-        (keyword_left)
-        (term
+        (named_argument
           (identifier)
-          (identifier))
-        (conditions
-          (binary_expression
-            (field
-              (identifier)
-              (identifier))
-            (field
-              (identifier)
-              (identifier)))))
+          (field
+            (identifier)))
+        (assignment
+          (identifier)
+          (field
+            (identifier)))
+        (binary_expression
+          (field
+            (identifier)
+            (identifier))
+          (field
+            (identifier)
+            (identifier))))
       (select
         (keyword_select)
-        (term
+        (tuple
           (field
             (identifier)
-            (identifier)))
-        (term
+            (identifier))
           (field
             (identifier)
-            (identifier)))
-        (term
+            (identifier))
           (field
             (identifier)
             (identifier)))))))
@@ -491,7 +497,8 @@ derive channel = channel ?? "unknown"
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (filter
         (keyword_filter)
@@ -509,12 +516,10 @@ derive channel = channel ?? "unknown"
             (keyword_null))))
       (derives
         (keyword_derive)
-        (term
-          (assignment
+        (assignment
+          (identifier)
+          (binary_expression
             (field
               (identifier))
-            (binary_expression
-              (field
-                (identifier))
-              (literal
-                (literal_string)))))))))
+            (literal
+              (literal_string))))))))

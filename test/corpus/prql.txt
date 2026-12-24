@@ -11,12 +11,15 @@ from employees
 (program
   (prql
     (keyword_prql)
-    (keyword_version)
-    (literal))
+    (named_argument
+      (identifier)
+      (literal
+        (literal_string))))
   (pipeline
     (from
       (keyword_from)
-      (identifier))))
+      (field
+        (identifier)))))
 
 ================================================================================
 PRQL target
@@ -33,16 +36,22 @@ take 10
 (program
   (prql
     (keyword_prql)
-    (keyword_target)
-    (target))
+    (named_argument
+      (identifier)
+      (field
+        (identifier)
+        (identifier))))
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (sorts
         (keyword_sort)
-        (identifier))
+        (field
+          (identifier)))
       (takes
         (keyword_take)
-        (integer)))))
+        (literal
+          (integer))))))

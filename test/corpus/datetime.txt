@@ -11,15 +11,15 @@ derive order <  @2022-12-31
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (binary_expression
-            (field
-              (identifier))
-            (date)))))))
+        (binary_expression
+          (field
+            (identifier))
+          (date))))))
 
 ================================================================================
 Time full
@@ -34,16 +34,15 @@ derive order <  @16:54:32.123456
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (binary_expression
-            (field
-              (identifier))
-            (time
-              (integer))))))))
+        (binary_expression
+          (field
+            (identifier))
+          (time))))))
 
 ================================================================================
 Time hour
@@ -58,15 +57,15 @@ derive order <  @16
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (binary_expression
-            (field
-              (identifier))
-            (time)))))))
+        (binary_expression
+          (field
+            (identifier))
+          (time))))))
 
 ================================================================================
 Time hour:minute
@@ -81,15 +80,15 @@ derive order <  @16:32
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (binary_expression
-            (field
-              (identifier))
-            (time)))))))
+        (binary_expression
+          (field
+            (identifier))
+          (time))))))
 
 ================================================================================
 Time hour:minute:seconds
@@ -104,15 +103,15 @@ derive order <  @16:32:45
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (binary_expression
-            (field
-              (identifier))
-            (time)))))))
+        (binary_expression
+          (field
+            (identifier))
+          (time))))))
 
 ================================================================================
 Timestamp without timezone
@@ -127,16 +126,15 @@ derive order <  @2022-12-31T16:54:32.123456
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (binary_expression
-            (field
-              (identifier))
-            (timestamp
-              (integer))))))))
+        (binary_expression
+          (field
+            (identifier))
+          (timestamp))))))
 
 ================================================================================
 Timestamp UTC
@@ -151,17 +149,15 @@ derive order <  @2022-12-31T16:54:32.123456Z
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (binary_expression
-            (field
-              (identifier))
-            (timestamp
-              (integer)
-              (timezone))))))))
+        (binary_expression
+          (field
+            (identifier))
+          (timestamp))))))
 
 ================================================================================
 Timestamp UTC+2
@@ -176,18 +172,18 @@ derive order <  @2022-12-31T16:54:32.123456+02
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
+        (binary_expression
+          (field
+            (identifier))
           (binary_expression
-            (field
-              (identifier))
-            (timestamp
-              (integer)
-              (timezone
-                (direction)))))))))
+            (timestamp)
+            (literal
+              (integer))))))))
 
 ================================================================================
 Timestamp UTC-2
@@ -202,15 +198,15 @@ derive order <  @2022-12-31T16:54:32.123456-02
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
+        (binary_expression
+          (field
+            (identifier))
           (binary_expression
-            (field
-              (identifier))
-            (timestamp
-              (integer)
-              (timezone
-                (direction)))))))))
+            (timestamp)
+            (literal
+              (integer))))))))

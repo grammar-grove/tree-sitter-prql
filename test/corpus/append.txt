@@ -11,11 +11,13 @@ append employees_2
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (append
         (keyword_append)
-        (identifier)))))
+        (field
+          (identifier))))))
 
 ================================================================================
 Remove
@@ -30,11 +32,13 @@ append employees_2
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (append
         (keyword_append)
-        (identifier)))))
+        (field
+          (identifier))))))
 
 ================================================================================
 Intersect
@@ -49,8 +53,10 @@ intersect employees_2
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (append
         (keyword_intersect)
-        (identifier)))))
+        (field
+          (identifier))))))

@@ -10,7 +10,8 @@ from employees | filter department == "Product" | select {first_name, last_name}
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (pipe)
     (transforms
       (filter
@@ -23,10 +24,9 @@ from employees | filter department == "Product" | select {first_name, last_name}
       (pipe)
       (select
         (keyword_select)
-        (term
+        (tuple
           (field
-            (identifier)))
-        (term
+            (identifier))
           (field
             (identifier)))))))
 
@@ -68,35 +68,35 @@ derive {
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
+        (tuple
           (assignment
-            (field
-              (identifier))
-            (function_call
-              (identifier)
-              (pipe)
-              (parameter
+            (identifier)
+            (nested_pipeline
+              (field
                 (identifier))
-              (parameter
+              (pipe)
+              (function_call
+                (field
+                  (identifier))
                 (literal
-                  (integer))))))
-        (term
+                  (integer)))))
           (assignment
-            (field
-              (identifier))
-            (function_call
-              (identifier)
-              (pipe)
-              (parameter
+            (identifier)
+            (nested_pipeline
+              (field
                 (identifier))
-              (parameter
-                (identifier)
-                (literal
-                  (integer)))
-              (parameter
+              (pipe)
+              (function_call
+                (field
+                  (identifier))
+                (named_argument
+                  (identifier)
+                  (literal
+                    (integer)))
                 (literal
                   (integer))))))))))

@@ -5,3 +5,12 @@ filter path == r"a\b"
 #              ^ string
 filter name == s"x"
 #              ^ string
+
+derive a = f'{b} \'c\''
+#          ^ string
+aggregate {total = sum amount}
+#                  ^ function.builtin
+#                      ^ variable
+join side:left x (==id)
+# <- keyword
+#    ^ attribute

@@ -11,20 +11,20 @@ join positions (employees.id==positions.employee_id)
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (joins
         (keyword_join)
-        (term
+        (field
           (identifier))
-        (conditions
-          (binary_expression
-            (field
-              (identifier)
-              (identifier))
-            (field
-              (identifier)
-              (identifier))))))))
+        (binary_expression
+          (field
+            (identifier)
+            (identifier))
+          (field
+            (identifier)
+            (identifier)))))))
 
 ================================================================================
 Join with direction
@@ -39,22 +39,24 @@ join side:left positions (employees.id==positions.employee_id)
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (joins
         (keyword_join)
-        (keyword_side)
-        (keyword_left)
-        (term
+        (named_argument
+          (identifier)
+          (field
+            (identifier)))
+        (field
           (identifier))
-        (conditions
-          (binary_expression
-            (field
-              (identifier)
-              (identifier))
-            (field
-              (identifier)
-              (identifier))))))))
+        (binary_expression
+          (field
+            (identifier)
+            (identifier))
+          (field
+            (identifier)
+            (identifier)))))))
 
 ================================================================================
 Joins with alias
@@ -69,23 +71,26 @@ join side:left p=positions (employees.id==p.employee_id)
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (joins
         (keyword_join)
-        (keyword_side)
-        (keyword_left)
-        (term
+        (named_argument
           (identifier)
-          (identifier))
-        (conditions
-          (binary_expression
-            (field
-              (identifier)
-              (identifier))
-            (field
-              (identifier)
-              (identifier))))))))
+          (field
+            (identifier)))
+        (assignment
+          (identifier)
+          (field
+            (identifier)))
+        (binary_expression
+          (field
+            (identifier)
+            (identifier))
+          (field
+            (identifier)
+            (identifier)))))))
 
 ================================================================================
 Inner joins
@@ -100,13 +105,13 @@ join positions (==emp_no)
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (joins
         (keyword_join)
-        (term
+        (field
           (identifier))
-        (conditions
-          (term
-            (field
-              (identifier))))))))
+        (unary_expression
+          (field
+            (identifier)))))))

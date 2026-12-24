@@ -1,468 +1,399 @@
-// Anything up to the next three double quotes in a row.
-const TRIPLE_QUOTE_BODY = /([^"]|"[^"]|""[^"])*/;
+// PRQL is a language of function calls: a pipeline is a list of calls separated by `|` or by newlines. The
+// built-in transforms get their own nodes; every other call is a `function_call`.
+
+const BINARY = [
+  ["||", 1],
+  ["&&", 2],
+  ["??", 3],
+  ["==", 4],
+  ["!=", 4],
+  ["<", 4],
+  ["<=", 4],
+  [">", 4],
+  [">=", 4],
+  ["~=", 4],
+  ["+", 5],
+  ["-", 5],
+  ["*", 6],
+  ["/", 6],
+  ["//", 6],
+  ["%", 6],
+];
+const PREC = { RANGE: 8, UNARY: 9 };
+
+// Transform names are not reserved: they also name arguments and tuple fields.
+const SOFT_KEYWORDS = [
+  "from",
+  "from_text",
+  "derive",
+  "filter",
+  "select",
+  "aggregate",
+  "group",
+  "sort",
+  "take",
+  "window",
+  "join",
+  "append",
+  "remove",
+  "intersect",
+  "loop",
+];
+
+function softName($, name, words = SOFT_KEYWORDS) {
+  return field(name, choice($.identifier, ...words.map((word) => alias($[`keyword_${word}`], $.identifier))));
+}
+
+// A quoted string spans lines and takes backslash escapes; three quotes allow one or two quotes in the body.
+const ESCAPE = /\\(.|\r?\n)/;
+function quoted(quote) {
+  const plain = new RegExp(`[^${quote}\\\\]`);
+  return [
+    seq(quote, repeat(choice(plain, ESCAPE)), quote),
+    seq(
+      quote.repeat(3),
+      repeat(choice(plain, ESCAPE, seq(quote, choice(plain, ESCAPE)), seq(quote + quote, choice(plain, ESCAPE)))),
+      quote.repeat(3),
+    ),
+  ];
+}
+
+function prefixed(prefix) {
+  return token(seq(prefix, choice(...quoted('"'), ...quoted("'"))));
+}
+
+function commaList(item) {
+  return seq(item, repeat(seq(",", item)), optional(","));
+}
 
 module.exports = grammar({
   name: "prql",
 
-  extras: ($) => [/\s\n/, /\s/, $.pipe, $.comment],
-  precedences: ($) => [
-    [
-      "binary_plus",
-      "binary_minus",
-      "binary_times",
-      "binary_div",
-      "binary_trunc_div",
-      "binary_regex",
-      "binary_pipe",
-      "binary_relation",
-      "alias_assignment",
-      "coalesce",
-      "range",
-      "clause_connective",
-      "clause_disjunctive",
-      "pipe",
-    ],
+  word: ($) => $.identifier,
+
+  // A newline ends a call. It is only a token where a call may end; elsewhere it is whitespace.
+  externals: ($) => [$._newline],
+
+  // A backslash starting a line continues the previous one.
+  extras: ($) => [/[\s\uFEFF]/, $.comment, "\\"],
+
+  conflicts: ($) => [
+    // `let f = a b -> ..` against `let x = a b`
+    [$.parameter, $.field],
+    // `a - b` is a difference; `a (b)` is a call. The dynamic precedence of `unary_expression` decides.
+    [$.function_call, $._expression],
   ],
 
   rules: {
-    program: ($) =>
-      seq(
-        repeat($.prql),
-        repeat(
-          choice(
-            $.pipeline,
-            $.function_definition,
-            $.variable,
-            // $.module_definition,
-          ),
-        ),
-      ),
+    program: ($) => seq(optional($._newline), repeat(seq($._statement, optional($._separators)))),
 
-    keyword_from: (_) => make_keyword("from"),
-    keyword_filter: (_) => make_keyword("filter"),
-    keyword_derive: (_) => make_keyword("derive"),
-    keyword_group: (_) => make_keyword("group"),
-    keyword_aggregate: (_) => make_keyword("aggregate"),
-    keyword_sort: (_) => make_keyword("sort"),
-    keyword_take: (_) => make_keyword("take"),
-    keyword_window: (_) => make_keyword("window"),
-    keyword_join: (_) => make_keyword("join"),
-    keyword_select: (_) => make_keyword("select"),
-    keyword_true: (_) => make_keyword("true"),
-    keyword_false: (_) => make_keyword("false"),
-    keyword_case: (_) => make_keyword("case"),
-    keyword_append: (_) => make_keyword("append"),
-    keyword_remove: (_) => make_keyword("remove"),
-    keyword_intersect: (_) => make_keyword("intersect"),
-    keyword_average: (_) => make_keyword("average"),
-    keyword_min: (_) => make_keyword("min"),
-    keyword_max: (_) => make_keyword("max"),
-    keyword_count: (_) => make_keyword("count"),
-    keyword_stddev: (_) => make_keyword("stddev"),
-    keyword_avg: (_) => make_keyword("avg"),
-    keyword_sum: (_) => make_keyword("sum"),
-    keyword_count_distinct: (_) => make_keyword("count_distinct"),
-    keyword_lag: (_) => make_keyword("lag"),
-    keyword_lead: (_) => make_keyword("lead"),
-    keyword_first: (_) => make_keyword("first"),
-    keyword_last: (_) => make_keyword("last"),
-    keyword_rank: (_) => make_keyword("rank"),
-    keyword_row_number: (_) => make_keyword("row_number"),
-    keyword_round: (_) => make_keyword("round"),
-    keyword_all: (_) => make_keyword("all"),
-    keyword_map: (_) => make_keyword("map"),
-    keyword_side: (_) => make_keyword("side"),
-    keyword_inner: (_) => make_keyword("inner"),
-    keyword_left: (_) => make_keyword("left"),
-    keyword_right: (_) => make_keyword("right"),
-    keyword_full: (_) => make_keyword("full"),
-    keyword_in: (_) => make_keyword("in"),
-    keyword_rolling: (_) => make_keyword("rolling"),
-    keyword_rows: (_) => make_keyword("rows"),
-    keyword_expanding: (_) => make_keyword("expanding"),
-    keyword_null: (_) => make_keyword("null"),
-    keyword_loop: (_) => make_keyword("loop"),
-    keyword_internal: (_) => make_keyword("internal"),
-    keyword_module: (_) => make_keyword("module"),
-
-    keyword_let: (_) => make_keyword("let"),
-    keyword_prql: (_) => make_keyword("prql"),
-    keyword_version: (_) => make_keyword("version"),
-    keyword_target: (_) => make_keyword("target"),
-
-    prql: ($) =>
-      seq(
-        $.keyword_prql,
-        choice(
-          seq($.keyword_version, ":", field("version", alias($._double_quote_string, $.literal))),
-          seq($.keyword_target, ":", field("target", $.target)),
-        ),
-      ),
-
-    target: ($) =>
+    _statement: ($) =>
       choice(
-        "sql.ansi",
-        "sql.bigquery",
-        "sql.clickhouse",
-        "sql.generic",
-        "sql.hive",
-        "sql.mssql",
-        "sql.mysql",
-        "sql.postgres",
-        "sql.sqlite",
-        "sql.snowflake",
-        "sql.duckdb",
+        $.prql,
+        $.pipeline,
+        $.variable,
+        $.function_definition,
+        $.module_definition,
+        $.type_definition,
+        $.enum_definition,
+        $.import_statement,
+        $.annotation,
       ),
-    keyword_from_text: (_) => make_keyword("from_text"),
-    keyword_format: (_) => make_keyword("format"),
-    keyword_csv: (_) => make_keyword("csv"),
-    keyword_json: (_) => make_keyword("json"),
 
-    pipeline: ($) => seq(choice($.from, $.from_text), optional($.transforms)),
+    _separators: ($) => prec.right(repeat1(choice($._newline, $.pipe))),
+    pipe: (_) => "|",
+
+    prql: ($) => prec.right(seq($.keyword_prql, repeat($.named_argument))),
+
+    annotation: ($) => seq("@", $.tuple),
+
+    module_definition: ($) =>
+      seq($.keyword_module, field("name", $.identifier), "{", repeat(seq($._statement, optional($._separators))), "}"),
+
+    type_definition: ($) => seq($.keyword_type, field("name", $.identifier), "=", field("type", $._type)),
+
+    enum_definition: ($) => seq($.keyword_enum, field("name", $.identifier), $.tuple),
+
+    import_statement: ($) =>
+      seq($.keyword_import, optional(seq(field("alias", $.identifier), "=")), field("path", $.field)),
 
     variable: ($) =>
-      seq(
-        $.keyword_let,
-        field("name", $.identifier),
-        "=",
-        choice(paren_list($.pipeline), $.module_call, seq($.from_text, optional($.transforms))),
-      ),
-
-    function_definition: ($) =>
-      seq(
-        $.keyword_let,
-        field("name", $.identifier),
-        repeat1($.parameter),
-        "->",
-        field("logic", choice($.binary_expression, $.s_string)),
-      ),
-
-    parameter: ($) => choice($.identifier, seq($.identifier, ":", field("default", $.literal))),
-
-    _call_parameter: ($) =>
-      choice(
-        seq($.identifier, ":", field("value", $.literal)),
-        field("value", $.literal),
-        field("value", $.identifier),
-      ),
-
-    function_call: ($) => prec(1, seq(field("name", $.identifier), repeat1(alias($._call_parameter, $.parameter)))),
-
-    // module_definition: $ => seq(
-    //   $.keyword_module,
-    //   $.identifier,
-    //   '{',
-    //   repeat1(
-    //     choice(
-    //       $.variable,
-    //       $.pipeline,
-    //       $.module_definition,
-    //       $.function_definition,
-    //     )
-    //   ),
-    //   '}',
-    // ),
-
-    module_call: ($) =>
-      seq(
-        field("module", $.identifier),
-        ".",
-        field("submodule", $.identifier),
-        repeat(seq(".", field("submodule", $.identifier))),
-      ),
-
-    from_text: ($) =>
-      seq(
-        $.keyword_from_text,
-        optional(seq($.keyword_format, ":", choice($.keyword_csv, $.keyword_json))),
-        alias($._triple_quote_string, $.literal),
-      ),
-
-    loop: ($) => seq($.keyword_loop, parens($.transforms)),
-
-    transforms: ($) =>
-      repeat1(choice($.derives, $.sorts, $.takes, $.joins, $.filter, $.select, $.aggregate, $.group, $.append, $.loop)),
-
-    from: ($) => seq($.keyword_from, $._table_selection),
-
-    _table_selection: ($) => choice($._table_reference, seq(field("alias", $.identifier), "=", $._table_reference)),
-
-    _table_reference: ($) => choice(field("table_reference", $.identifier)),
-
-    derives: ($) => seq($.keyword_derive, choice($.term, $.assignment, $._tuples)),
-
-    _tuples: ($) => seq(tuple_list(choice($.term, seq("(", $.binary_expression, ")")), false)),
-
-    append: ($) => seq(choice($.keyword_append, $.keyword_remove, $.keyword_intersect), $._table_selection),
-
-    filter: ($) =>
-      seq(
-        $.keyword_filter,
-        $._boolean_expression,
-        // TODO: (age | in 25..40)
-      ),
-
-    _boolean_expression: ($) =>
-      seq(choice(parens(field("predicate", $._expression)), field("predicate", $._expression))),
-
-    case: ($) => seq($.keyword_case, tuple_list(repeat1($.case_condition))),
-
-    case_condition: ($) =>
-      seq(choice($.binary_expression, field("default", $.literal)), "=>", field("result", $.literal), ","),
-
-    aggregate: ($) =>
-      seq(
-        $.keyword_aggregate,
-        tuple_list(
-          choice(
-            $.binary_expression,
-            $.aggregate_operation,
-            alias($._aggregate_func, $.aggregate_operation),
-            $.assignment,
-          ),
+      prec.right(
+        seq(
+          $.keyword_let,
+          field("name", $.identifier),
+          optional($.type_annotation),
+          optional(seq("=", field("value", $._call))),
         ),
       ),
 
-    _agg_keywords: ($) =>
+    // `let f = a b:1 -> body`; the `=` is optional in the older spelling.
+    function_definition: ($) =>
+      prec.right(
+        seq(
+          $.keyword_let,
+          field("name", $.identifier),
+          optional($.type_annotation),
+          optional("="),
+          optional($.keyword_func),
+          repeat($.parameter),
+          "->",
+          optional(field("return_type", $.type_annotation)),
+          field("logic", $._call),
+        ),
+      ),
+
+    // An anonymous function, which needs the `func` keyword.
+    lambda: ($) =>
+      prec.right(
+        -1,
+        seq(
+          $.keyword_func,
+          repeat($.parameter),
+          "->",
+          optional(field("return_type", $.type_annotation)),
+          field("logic", $._call),
+        ),
+      ),
+
+    parameter: ($) =>
+      prec.right(seq($.identifier, optional($.type_annotation), optional(seq(":", field("default", $._expression))))),
+
+    type_annotation: ($) => seq("<", $._type, ">"),
+
+    _type: ($) => prec.left(seq($._type_term, repeat(seq("||", $._type_term)))),
+
+    _type_term: ($) => choice($.field, $.literal, $.tuple_type, $.array_type, $.function_type),
+
+    tuple_type: ($) => seq("{", optional(commaList($._type_field)), "}"),
+
+    _type_field: ($) =>
+      choice(seq(optional(seq(field("name", $.identifier), "=")), choice($._type, "*")), seq("..", optional($._type))),
+
+    array_type: ($) => seq("[", optional($._type), "]"),
+
+    function_type: ($) => prec.right(seq($.keyword_func, optional(seq(repeat($._type_term), "->", $._type_term)))),
+
+    // A pipeline: a first step, then more steps, each after `|` or a newline. `from` starts a new pipeline.
+    pipeline: ($) => prec.right(seq(choice($.from, $._call), optional(seq($._separators, optional($.transforms))))),
+
+    transforms: ($) => prec.right(choice(seq(repeat1(seq($._step, $._separators)), optional($._step)), $._step)),
+
+    _step: ($) => choice($._call, $.into),
+
+    // Everything that may stand where a call stands.
+    _call: ($) => choice($._transform, $.function_call, $.lambda, $.assignment, $._expression),
+
+    _transform: ($) =>
       choice(
-        $.keyword_min,
-        $.keyword_max,
-        $.keyword_count_distinct,
-        $.keyword_average,
-        $.keyword_avg,
-        $.keyword_sum,
-        $.keyword_stddev,
+        $.derives,
+        $.filter,
+        $.select,
+        $.aggregate,
+        $.group,
+        $.sorts,
+        $.takes,
+        $.window,
+        $.joins,
+        $.append,
+        $.loop,
+        $.from_text,
       ),
 
-    aggregate_operation: ($) => seq($._agg_keywords, $._expression),
+    from: ($) => prec.right(seq($.keyword_from, repeat1($._argument))),
+    derives: ($) => prec.right(seq($.keyword_derive, repeat1($._argument))),
+    filter: ($) => prec.right(seq($.keyword_filter, repeat1($._argument))),
+    select: ($) => prec.right(seq($.keyword_select, repeat1($._argument))),
+    aggregate: ($) => prec.right(seq($.keyword_aggregate, repeat1($._argument))),
+    group: ($) => prec.right(seq($.keyword_group, repeat1($._argument))),
+    sorts: ($) => prec.right(seq($.keyword_sort, repeat1($._argument))),
+    takes: ($) => prec.right(seq($.keyword_take, repeat1($._argument))),
+    window: ($) => prec.right(seq($.keyword_window, repeat1($._argument))),
+    joins: ($) => prec.right(seq($.keyword_join, repeat1($._argument))),
+    append: ($) =>
+      prec.right(seq(choice($.keyword_append, $.keyword_remove, $.keyword_intersect), repeat1($._argument))),
+    loop: ($) => prec.right(seq($.keyword_loop, repeat1($._argument))),
+    from_text: ($) => prec.right(seq($.keyword_from_text, repeat1($._argument))),
+    into: ($) => seq($.keyword_into, field("name", $.identifier)),
 
-    _aggregate_func: ($) =>
-      prec(1, seq(choice($.keyword_count, $.keyword_count_distinct, $.keyword_rank), optional($._expression))),
+    function_call: ($) => prec.dynamic(1, prec.right(seq(field("name", $.field), repeat1($._argument)))),
 
-    sorts: ($) => seq($.keyword_sort, choice(tuple_list($._sort_instruction, false), $._sort_instruction)),
+    _argument: ($) => choice($.named_argument, alias($._argument_assignment, $.assignment), $._expression),
 
-    _sort_instruction: ($) => seq(optional($.direction), $.identifier),
+    named_argument: ($) => seq(softName($, "name"), ":", field("value", $._expression)),
 
-    direction: ($) => prec.left(choice("-", "+")),
+    _argument_assignment: ($) => seq(softName($, "alias"), "=", field("value", $._expression)),
 
-    takes: ($) => seq($.keyword_take, choice($.integer, $.range)),
-
-    window: ($) => seq($.keyword_window, $.window_definitions, "(", $.derives, ")"),
-
-    window_definitions: ($) => repeat1($._window_definition),
-
-    _window_definition: ($) =>
-      seq(choice($.keyword_rolling, $.keyword_rows, $.keyword_expanding), ":", choice($.range, $.integer)),
-
-    group: ($) =>
+    // An alias for a whole call, as in a tuple item `total = sum x`.
+    assignment: ($) =>
       seq(
-        $.keyword_group,
-        choice(tuple_list($.term), $.term),
-        "(",
-        repeat1(choice($.aggregate, $.sorts, $.takes, $.window)),
-        ")",
+        softName(
+          $,
+          "alias",
+          // A step starting with `from` is a new pipeline, never an alias.
+          SOFT_KEYWORDS.filter((word) => word !== "from"),
+        ),
+        "=",
+        field("value", choice($._transform, $.function_call, $._expression)),
       ),
 
-    joins: ($) =>
+    _from_assignment: ($) =>
       seq(
-        $.keyword_join,
-        optional($._join_definition),
-        field("table", alias($._table_selection, $.term)),
-        optional($.conditions),
+        field("alias", alias($.keyword_from, $.identifier)),
+        "=",
+        field("value", choice($.function_call, $._expression)),
       ),
-
-    _join_definition: ($) =>
-      seq(seq($.keyword_side, ":"), choice($.keyword_inner, $.keyword_left, $.keyword_right, $.keyword_full)),
-
-    conditions: ($) => choice(paren_list($.binary_expression, false), parens($._self_join)),
-
-    _self_join: ($) => seq("==", $.term),
-
-    select: ($) =>
-      seq($.keyword_select, choice(tuple_list($.term, false), seq($.bang, tuple_list($.term, false)), $.term)),
-
-    term: ($) => prec(1, choice(field("value", $._expression), field("value", $.assignment))),
 
     _expression: ($) =>
-      prec(
-        2,
-        prec.left(
-          choice(
-            $.field,
-            $.f_string,
-            $.s_string,
-            $.date,
-            $.time,
-            $.timestamp,
-            $.binary_expression,
-            parens($.binary_expression),
-            $.literal,
-          ),
-        ),
+      choice(
+        $.field,
+        $.literal,
+        $.f_string,
+        $.s_string,
+        $.date,
+        $.time,
+        $.timestamp,
+        $.param,
+        $.tuple,
+        $.array,
+        $._parenthesized,
+        $.case,
+        $.internal,
+        $.unary_expression,
+        $.binary_expression,
+        $.range,
       ),
 
-    literal: ($) =>
-      prec(
-        2,
+    // One step in parentheses is only grouping; several make a `nested_pipeline`.
+    _parenthesized: ($) =>
+      choice(
+        seq("(", choice($.from, $._step), optional($._separators), ")"),
+        alias($._nested_pipeline, $.nested_pipeline),
+      ),
+
+    _nested_pipeline: ($) =>
+      seq("(", choice($.from, $._step), repeat1(seq($._separators, $._step)), optional($._separators), ")"),
+
+    tuple: ($) => seq("{", optional(commaList($._item)), "}"),
+
+    array: ($) => seq("[", optional(commaList($._item)), "]"),
+
+    _item: ($) =>
+      choice($._transform, $.function_call, $.assignment, alias($._from_assignment, $.assignment), $._expression),
+
+    case: ($) =>
+      seq(
+        $.keyword_case,
         choice(
-          $.integer,
-          $.decimal_number,
-          $.literal_string,
-          $.r_string,
-          $.keyword_true,
-          $.keyword_false,
-          $.keyword_null,
+          seq("[", optional(commaList($.case_condition)), "]"),
+          seq("{", optional(commaList($.case_condition)), "}"),
         ),
       ),
 
-    f_string: ($) => choice($._double_f_string, $._triple_f_string),
-
-    s_string: ($) => choice($._double_s_string, $._triple_s_string),
-
-    // Each string is one token, so that `#` and whitespace inside it are not read as extras.
-    _double_quote_string: (_) => token(seq('"', /[^"]*/, '"')),
-    _single_quote_string: (_) => token(seq("'", /[^']*/, "'")),
-    _triple_quote_string: (_) => token(seq('"""', TRIPLE_QUOTE_BODY, '"""')),
-
-    _double_f_string: (_) => token(seq('f"', /[^"]*/, '"')),
-    _triple_f_string: (_) => token(seq('f"""', TRIPLE_QUOTE_BODY, '"""')),
-    _double_s_string: (_) => token(seq('s"', /[^"]*/, '"')),
-    _triple_s_string: (_) => token(seq('s"""', TRIPLE_QUOTE_BODY, '"""')),
-
-    // A raw string has no escapes: every character up to the closing quote is literal.
-    r_string: (_) =>
-      token(choice(seq('r"', /[^"]*/, '"'), seq("r'", /[^']*/, "'"), seq('r"""', TRIPLE_QUOTE_BODY, '"""'))),
-
-    literal_string: ($) => prec(1, choice($._single_quote_string, $._double_quote_string)),
-
-    _natural_number: (_) => /\d+/,
-    _friendly_number: ($) => repeat1(choice($._natural_number, "_")),
-    integer: ($) => prec.left(seq(optional("-"), $._friendly_number)),
-    decimal_number: ($) =>
-      prec.left(
-        choice(seq(optional("-"), ".", $._natural_number), seq($.integer, ".", $._natural_number), seq($.integer, ".")),
+    case_condition: ($) =>
+      seq(
+        field("condition", choice($.function_call, $._expression)),
+        "=>",
+        field("result", choice($.function_call, $._expression)),
       ),
 
-    field: ($) => prec(2, seq(optional(seq(field("table", $._alias_identifier), ".")), field("name", $.identifier))),
+    internal: ($) => seq($.keyword_internal, $.field),
 
-    _alias_identifier: ($) => choice($.identifier, alias($._double_quote_string, $.identifier)),
-
-    identifier: ($) => choice($._identifier, seq("`", $._identifier_dot, "`")),
-    _identifier: (_) => /([a-zA-Z_][0-9a-zA-Z_]*)/,
-    _identifier_dot: (_) => /([a-zA-Z_.][0-9a-zA-Z_.]*)/,
-
-    range: ($) =>
-      choice(
-        ...[["..", "range"]].map(([operator, range_prec]) =>
-          prec.left(
-            range_prec,
-            choice(
-              seq(field("from", $.integer), field("operator", operator), field("till", $.integer)),
-              seq(field("from", $.date), field("operator", operator), field("till", $.date)),
-            ),
-          ),
-        ),
-      ),
-
-    _agg_rhs_assignment: ($) => prec(1, field("operation", seq(optional($._agg_keywords), $._expression))),
-
-    assignment: ($) =>
-      choice(
-        ...[["=", "alias_assignment"]].map(([operator, range_prec]) =>
-          prec.left(
-            range_prec,
-            choice(
-              seq(
-                field("alias", $._expression),
-                field("operator", operator),
-                choice(
-                  $._agg_rhs_assignment,
-                  parens($._agg_rhs_assignment),
-                  field("operator", $.function_call),
-                  parens(field("operator", $.function_call)),
-                  field("operator", $.case),
-                ),
-              ),
-            ),
-          ),
-        ),
+    unary_expression: ($) =>
+      prec.dynamic(
+        -2,
+        prec(PREC.UNARY, seq(field("operator", choice("-", "+", "!", "==")), field("argument", $._expression))),
       ),
 
     binary_expression: ($) =>
       choice(
-        ...[
-          ["+", "binary_plus"],
-          ["-", "binary_minus"],
-          ["*", "binary_times"],
-          ["/", "binary_div"],
-          ["//", "binary_trunc_div"],
-          ["~=", "binary_regex"],
-          ["==", "binary_relation"],
-          ["!=", "binary_relation"],
-          [">", "binary_relation"],
-          [">=", "binary_relation"],
-          ["<", "binary_relation"],
-          ["<=", "binary_relation"],
-          ["??", "coalesce"],
-        ].map(([operator, precedence]) =>
+        prec.right(7, seq(field("left", $._expression), field("operator", "**"), field("right", $._expression))),
+        ...BINARY.map(([operator, level]) =>
           prec.left(
-            precedence,
+            level,
             seq(field("left", $._expression), field("operator", operator), field("right", $._expression)),
-          ),
-        ),
-        ...[
-          ["&&", "clause_connective"],
-          ["||", "clause_disjunctive"],
-        ].map(([operator, precedence]) =>
-          prec.left(
-            precedence,
-            choice(
-              seq(field("left", $._expression), field("operator", operator), field("right", $._expression)),
-              seq("(", field("left", $._expression), field("operator", operator), field("right", $._expression), ")"),
-            ),
           ),
         ),
       ),
 
-    _date: (_) => seq(/\d{4}/, "-", /\d{1,2}/, "-", /\d{1,2}/),
-    date: ($) => seq("@", $._date),
+    // Either bound may be missing.
+    range: ($) =>
+      choice(
+        prec.right(
+          PREC.RANGE,
+          seq(field("from", $._expression), field("operator", ".."), optional(field("till", $._expression))),
+        ),
+        prec.right(PREC.RANGE, seq(field("operator", ".."), field("till", $._expression))),
+      ),
 
-    _time: ($) =>
-      seq(/\d{2}/, optional(seq(":", /\d{1,2}/)), optional(seq(":", /\d{1,2}/)), optional(seq(".", $.integer))),
+    field: ($) =>
+      prec.right(
+        seq(
+          repeat(seq(field("table", $.identifier), token.immediate("."))),
+          field("name", choice($.identifier, alias(token.immediate("*"), $.identifier))),
+        ),
+      ),
 
-    time: ($) => seq("@", $._time),
+    literal: ($) =>
+      choice(
+        $.integer,
+        $.decimal_number,
+        $.duration,
+        $.literal_string,
+        $.r_string,
+        $.keyword_true,
+        $.keyword_false,
+        $.keyword_null,
+      ),
 
-    timestamp: ($) => prec.right(seq("@", $._date, "T", $._time, optional($.timezone))),
+    integer: (_) => token(choice(/[0-9][0-9_]*/, /0x[0-9a-fA-F_]+/, /0o[0-7_]+/, /0b[01_]+/)),
+    decimal_number: (_) => token(choice(/[0-9][0-9_]*\.[0-9][0-9_]*([eE][+-]?[0-9]+)?/, /[0-9][0-9_]*[eE][+-]?[0-9]+/)),
+    duration: (_) => /[0-9][0-9_]*(microseconds|milliseconds|seconds|minutes|hours|days|weeks|months|years)/,
 
-    timezone: ($) => choice("Z", seq($.direction, /\d{1,2}/)),
+    literal_string: (_) => token(choice(...quoted('"'), ...quoted("'"))),
+    f_string: (_) => prefixed("f"),
+    s_string: (_) => prefixed("s"),
+    // A raw string has no escapes and ends on its own line.
+    r_string: (_) => token(choice(/r"[^"\r\n]*"/, /r'[^'\r\n]*'/)),
 
-    comment: (_) => seq("#", /.*/),
+    date: (_) => /@[0-9]{4}-[0-9]{2}-[0-9]{2}/,
+    time: (_) => /@[0-9]{2}(:[0-9]{2}(:[0-9]{2}(\.[0-9]{1,6})?)?)?(Z|[+-][0-9]{2}:?[0-9]{2})?/,
+    timestamp: (_) =>
+      /@[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}(:[0-9]{2}(:[0-9]{2}(\.[0-9]{1,6})?)?)?(Z|[+-][0-9]{2}:?[0-9]{2})?/,
 
-    bang: (_) => "!",
-    pipe: (_) => "|",
+    param: (_) => /\$[\p{L}\p{N}_.]+/,
+
+    identifier: (_) => token(choice(/[\p{L}_][\p{L}\p{N}_]*/, /`[^`\n]*`/)),
+
+    keyword_prql: (_) => "prql",
+    keyword_let: (_) => "let",
+    keyword_into: (_) => "into",
+    keyword_case: (_) => "case",
+    keyword_type: (_) => "type",
+    keyword_enum: (_) => "enum",
+    keyword_module: (_) => "module",
+    keyword_import: (_) => "import",
+    keyword_internal: (_) => "internal",
+    keyword_func: (_) => "func",
+    keyword_true: (_) => "true",
+    keyword_false: (_) => "false",
+    keyword_null: (_) => "null",
+    keyword_from: (_) => "from",
+    keyword_from_text: (_) => "from_text",
+    keyword_derive: (_) => "derive",
+    keyword_filter: (_) => "filter",
+    keyword_select: (_) => "select",
+    keyword_aggregate: (_) => "aggregate",
+    keyword_group: (_) => "group",
+    keyword_sort: (_) => "sort",
+    keyword_take: (_) => "take",
+    keyword_window: (_) => "window",
+    keyword_join: (_) => "join",
+    keyword_append: (_) => "append",
+    keyword_remove: (_) => "remove",
+    keyword_intersect: (_) => "intersect",
+    keyword_loop: (_) => "loop",
+
+    comment: (_) => token(seq("#", /.*/)),
   },
 });
-
-function comma_list(field, requireFirst) {
-  if (requireFirst) {
-    return seq(field, repeat(seq(",", field)));
-  }
-
-  return optional(seq(field, repeat(seq(",", field))));
-}
-
-function parens(field) {
-  return seq("(", field, ")");
-}
-
-function paren_list(field, requireFirst) {
-  return seq("(", comma_list(field, requireFirst), ")");
-}
-
-function tuple_list(field, requireFirst) {
-  return seq("{", comma_list(field, requireFirst), optional(","), "}");
-}
-
-function make_keyword(word) {
-  return new RegExp(word + "|" + word.toUpperCase());
-}

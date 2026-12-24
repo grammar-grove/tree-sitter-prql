@@ -11,7 +11,8 @@ filter age > 25
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (filter
         (keyword_filter)
@@ -35,7 +36,8 @@ filter (age > 25 && department != "IT")
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (filter
         (keyword_filter)
@@ -77,7 +79,8 @@ filter (name ~= "Love")
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (filter
         (keyword_filter)

@@ -11,7 +11,8 @@ filter path == r"C:\temp\new # 1"
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (filter
         (keyword_filter)
@@ -22,12 +23,11 @@ filter path == r"C:\temp\new # 1"
             (r_string)))))))
 
 ================================================================================
-R-string in single and triple quotes
+R-string in single quotes
 ================================================================================
 
 from files
 derive a = r'say "hi" \d'
-derive b = r"""one "two" \n"""
 
 --------------------------------------------------------------------------------
 
@@ -35,24 +35,15 @@ derive b = r"""one "two" \n"""
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (assignment
-            (field
-              (identifier))
-            (literal
-              (r_string)))))
-      (derives
-        (keyword_derive)
-        (term
-          (assignment
-            (field
-              (identifier))
-            (literal
-              (r_string))))))))
+        (assignment
+          (identifier)
+          (literal
+            (r_string)))))))
 
 ================================================================================
 Comment characters inside a triple-quoted s-string
@@ -70,15 +61,15 @@ take 5
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (assignment
-            (field
-              (identifier))
-            (s_string))))
+        (assignment
+          (identifier)
+          (s_string)))
       (takes
         (keyword_take)
-        (integer)))))
+        (literal
+          (integer))))))

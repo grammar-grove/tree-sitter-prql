@@ -16,6 +16,14 @@ This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg
 pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
 `metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
 
+## Known limitations
+
+- The `{expression}` parts of f-strings and s-strings are not parsed; the whole string is one token.
+- Strings delimited by five or more quotes are not supported; use one or three.
+- Statements that PRQL requires on separate lines are also accepted on one line.
+- Unknown transforms and wrong argument types, which the compiler rejects, parse as function calls.
+- The older `case {..}` spelling is accepted beside `case [..]`.
+
 ## Develop
 
 Install [mise](https://mise.jdx.dev) and a C compiler, then:

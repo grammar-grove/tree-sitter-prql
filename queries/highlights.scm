@@ -1,66 +1,135 @@
 [
   (keyword_from)
-  (keyword_filter)
+  (keyword_from_text)
   (keyword_derive)
-  (keyword_group)
+  (keyword_filter)
+  (keyword_select)
   (keyword_aggregate)
+  (keyword_group)
   (keyword_sort)
   (keyword_take)
   (keyword_window)
   (keyword_join)
-  (keyword_select)
-  (keyword_case)
   (keyword_append)
   (keyword_remove)
   (keyword_intersect)
-  (keyword_rolling)
-  (keyword_rows)
-  (keyword_expanding)
-  (keyword_let)
-  (keyword_prql)
-  (keyword_from_text)
   (keyword_loop)
+  (keyword_into)
+  (keyword_prql)
+  (keyword_let)
+  (keyword_case)
+  (keyword_type)
+  (keyword_enum)
+  (keyword_module)
+  (keyword_import)
+  (keyword_internal)
+  (keyword_func)
 ] @keyword
 
-[
- (literal_string)
- (f_string)
- (s_string)
- (r_string)
-] @string
+(identifier) @variable
+
+(field
+  table: (identifier) @namespace)
 
 (assignment
-  alias: (field) @field)
+  alias: (identifier) @field)
 
-alias: (identifier) @field
-
-(comment) @comment @spell
+(named_argument
+  name: (identifier) @attribute)
 
 (function_call
-  (identifier) @function.call)
+  name: (field
+    name: (identifier) @function.call))
+
+((function_call
+  name: (field
+    name: (identifier) @function.builtin))
+  (#any-of? @function.builtin
+    "average" "avg" "count" "count_distinct" "first" "lag" "last" "lead" "max" "min" "rank" "rank_dense" "round"
+    "row_number" "stddev" "sum"))
+
+(function_definition
+  name: (identifier) @function)
+
+(parameter
+  (identifier) @parameter)
+
+(variable
+  name: (identifier) @constant)
+
+(into
+  name: (identifier) @constant)
+
+(module_definition
+  name: (identifier) @namespace)
+
+[
+  (type_definition
+    name: (identifier) @type)
+  (enum_definition
+    name: (identifier) @type)
+]
+
+(type_annotation
+  (field
+    name: (identifier) @type))
+
+(param) @parameter
+
+[
+  (literal_string)
+  (f_string)
+  (s_string)
+  (r_string)
+] @string
+
+[
+  (date)
+  (time)
+  (timestamp)
+] @string.special
+
+(integer) @number
+
+(duration) @number
+
+(decimal_number) @float
+
+[
+  (keyword_true)
+  (keyword_false)
+] @boolean
+
+(keyword_null) @constant.builtin
 
 [
   "+"
   "-"
   "*"
   "/"
+  "//"
+  "%"
+  "**"
   "="
   "=="
+  "!="
   "<"
   "<="
-  "!="
-  ">="
   ">"
+  ">="
+  "~="
+  "??"
   "||"
   "&&"
-  (bang)
+  "!"
+  ".."
 ] @operator
 
 [
   "("
   ")"
-  ; "["
-  ; "]"
+  "["
+  "]"
   "{"
   "}"
 ] @punctuation.bracket
@@ -68,69 +137,10 @@ alias: (identifier) @field
 [
   ","
   "."
+  ":"
   (pipe)
   "->"
+  "=>"
 ] @punctuation.delimiter
 
-(integer) @number
-
-(decimal_number) @float
-
-[
-  (keyword_min)
-  (keyword_max)
-  (keyword_count)
-  (keyword_count_distinct)
-  (keyword_average)
-  (keyword_avg)
-  (keyword_sum)
-  (keyword_stddev)
-  (keyword_count)
-  (keyword_rank)
-] @function
-
-[
- (keyword_side)
- (keyword_format)
-] @attribute
-
-[
- (keyword_version)
- (keyword_target)
-] @type.qualifier
-
-(target) @function.builtin
-
- [
-  (date)
-  (time)
-  (timestamp)
-] @string.special
-
-[
-  (keyword_left)
-  (keyword_inner)
-  (keyword_right)
-  (keyword_full)
-  (keyword_csv)
-  (keyword_json)
-] @method.call
-
-[
-  (keyword_true)
-  (keyword_false)
-] @boolean
-
-(function_definition
-  (keyword_let)
-  name: (identifier) @function)
-
-(parameter
-  (identifier) @parameter)
-
-(variable
-  (keyword_let)
-  name: (identifier) @constant)
-
-
- (keyword_null) @constant.builtin
+(comment) @comment @spell

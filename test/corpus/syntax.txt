@@ -1,0 +1,539 @@
+================================================================================
+Backslash escapes and multi-line strings
+================================================================================
+
+filter a == "say \"hi\" \\ # not a comment"
+filter b == 'it\'s'
+filter c == """two ""quotes"" inside"""
+derive d = 'first
+second'
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (filter
+      (keyword_filter)
+      (binary_expression
+        (field
+          (identifier))
+        (literal
+          (literal_string))))
+    (transforms
+      (filter
+        (keyword_filter)
+        (binary_expression
+          (field
+            (identifier))
+          (literal
+            (literal_string))))
+      (filter
+        (keyword_filter)
+        (binary_expression
+          (field
+            (identifier))
+          (literal
+            (literal_string))))
+      (derives
+        (keyword_derive)
+        (assignment
+          (identifier)
+          (literal
+            (literal_string)))))))
+
+================================================================================
+Single-quoted f-strings and s-strings
+================================================================================
+
+derive a = f'{first} \'x\''
+derive b = s'lower({name})'
+derive c = f"""{a} "b" """
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (derives
+      (keyword_derive)
+      (assignment
+        (identifier)
+        (f_string)))
+    (transforms
+      (derives
+        (keyword_derive)
+        (assignment
+          (identifier)
+          (s_string)))
+      (derives
+        (keyword_derive)
+        (assignment
+          (identifier)
+          (f_string))))))
+
+================================================================================
+Calls end at a newline or a pipe
+================================================================================
+
+from invoices
+aggregate {total = sum amount, count this}
+my_transform 10 by:"x" region
+math.round 2 total | take 3
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (from
+      (keyword_from)
+      (field
+        (identifier)))
+    (transforms
+      (aggregate
+        (keyword_aggregate)
+        (tuple
+          (assignment
+            (identifier)
+            (function_call
+              (field
+                (identifier))
+              (field
+                (identifier))))
+          (function_call
+            (field
+              (identifier))
+            (field
+              (identifier)))))
+      (function_call
+        (field
+          (identifier))
+        (literal
+          (integer))
+        (named_argument
+          (identifier)
+          (literal
+            (literal_string)))
+        (field
+          (identifier)))
+      (function_call
+        (field
+          (identifier)
+          (identifier))
+        (literal
+          (integer))
+        (field
+          (identifier)))
+      (pipe)
+      (takes
+        (keyword_take)
+        (literal
+          (integer))))))
+
+================================================================================
+Line continuation and comments between steps
+================================================================================
+
+from a
+
+# why
+filter x > 1 &&
+  y < 2
+derive z = x
+\ + y
+| select {z}
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (from
+      (keyword_from)
+      (field
+        (identifier)))
+    (comment)
+    (transforms
+      (filter
+        (keyword_filter)
+        (binary_expression
+          (binary_expression
+            (field
+              (identifier))
+            (literal
+              (integer)))
+          (binary_expression
+            (field
+              (identifier))
+            (literal
+              (integer)))))
+      (derives
+        (keyword_derive)
+        (assignment
+          (identifier)
+          (binary_expression
+            (field
+              (identifier))
+            (field
+              (identifier)))))
+      (pipe)
+      (select
+        (keyword_select)
+        (tuple
+          (field
+            (identifier)))))))
+
+================================================================================
+Pipelines in parentheses and a second pipeline
+================================================================================
+
+from a
+join side:left (from b | filter active) (==id)
+append c
+into first
+
+from first
+derive n = (name | text.upper)
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (from
+      (keyword_from)
+      (field
+        (identifier)))
+    (transforms
+      (joins
+        (keyword_join)
+        (named_argument
+          (identifier)
+          (field
+            (identifier)))
+        (nested_pipeline
+          (from
+            (keyword_from)
+            (field
+              (identifier)))
+          (pipe)
+          (filter
+            (keyword_filter)
+            (field
+              (identifier))))
+        (unary_expression
+          (field
+            (identifier))))
+      (append
+        (keyword_append)
+        (field
+          (identifier)))
+      (into
+        (keyword_into)
+        (identifier))))
+  (pipeline
+    (from
+      (keyword_from)
+      (field
+        (identifier)))
+    (transforms
+      (derives
+        (keyword_derive)
+        (assignment
+          (identifier)
+          (nested_pipeline
+            (field
+              (identifier))
+            (pipe)
+            (field
+              (identifier)
+              (identifier))))))))
+
+================================================================================
+Precedence, unary operators and ranges
+================================================================================
+
+derive v = -a ** 2 ** 3 + b * c ?? d
+filter a - b > 0 && !c || (d | in ..5)
+sort {-x, +y}
+take 5..
+select !{v}
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (derives
+      (keyword_derive)
+      (assignment
+        (identifier)
+        (binary_expression
+          (binary_expression
+            (binary_expression
+              (unary_expression
+                (field
+                  (identifier)))
+              (binary_expression
+                (literal
+                  (integer))
+                (literal
+                  (integer))))
+            (binary_expression
+              (field
+                (identifier))
+              (field
+                (identifier))))
+          (field
+            (identifier)))))
+    (transforms
+      (filter
+        (keyword_filter)
+        (binary_expression
+          (binary_expression
+            (binary_expression
+              (binary_expression
+                (field
+                  (identifier))
+                (field
+                  (identifier)))
+              (literal
+                (integer)))
+            (unary_expression
+              (field
+                (identifier))))
+          (nested_pipeline
+            (field
+              (identifier))
+            (pipe)
+            (function_call
+              (field
+                (identifier))
+              (range
+                (literal
+                  (integer)))))))
+      (sorts
+        (keyword_sort)
+        (tuple
+          (unary_expression
+            (field
+              (identifier)))
+          (unary_expression
+            (field
+              (identifier)))))
+      (takes
+        (keyword_take)
+        (range
+          (literal
+            (integer))))
+      (select
+        (keyword_select)
+        (unary_expression
+          (tuple
+            (field
+              (identifier))))))))
+
+================================================================================
+Functions, lambdas and type annotations
+================================================================================
+
+let add = a <int> b:1 -> <int> a + b
+let apply = func f x -> (f x)
+let none = func -> null
+derive t = (tuple_map (func _ -> null) row)
+
+--------------------------------------------------------------------------------
+
+(program
+  (function_definition
+    (keyword_let)
+    (identifier)
+    (parameter
+      (identifier)
+      (type_annotation
+        (field
+          (identifier))))
+    (parameter
+      (identifier)
+      (literal
+        (integer)))
+    (type_annotation
+      (field
+        (identifier)))
+    (binary_expression
+      (field
+        (identifier))
+      (field
+        (identifier))))
+  (function_definition
+    (keyword_let)
+    (identifier)
+    (keyword_func)
+    (parameter
+      (identifier))
+    (parameter
+      (identifier))
+    (function_call
+      (field
+        (identifier))
+      (field
+        (identifier))))
+  (function_definition
+    (keyword_let)
+    (identifier)
+    (keyword_func)
+    (literal
+      (keyword_null)))
+  (pipeline
+    (derives
+      (keyword_derive)
+      (assignment
+        (identifier)
+        (function_call
+          (field
+            (identifier))
+          (lambda
+            (keyword_func)
+            (parameter
+              (identifier))
+            (literal
+              (keyword_null)))
+          (field
+            (identifier)))))))
+
+================================================================================
+Variables holding pipelines and soft keywords as names
+================================================================================
+
+let t = (
+  from x = albums
+  take 1
+)
+std.select {from = a, take = b}
+pick take:early rest
+
+--------------------------------------------------------------------------------
+
+(program
+  (variable
+    (keyword_let)
+    (identifier)
+    (nested_pipeline
+      (from
+        (keyword_from)
+        (assignment
+          (identifier)
+          (field
+            (identifier))))
+      (takes
+        (keyword_take)
+        (literal
+          (integer)))))
+  (pipeline
+    (function_call
+      (field
+        (identifier)
+        (identifier))
+      (tuple
+        (assignment
+          (identifier)
+          (field
+            (identifier)))
+        (assignment
+          (identifier)
+          (field
+            (identifier)))))
+    (transforms
+      (function_call
+        (field
+          (identifier))
+        (named_argument
+          (identifier)
+          (field
+            (identifier)))
+        (field
+          (identifier))))))
+
+================================================================================
+Declarations
+================================================================================
+
+module m {
+  let a = 1
+  type id = int || null
+}
+enum status {open = 1, closed = 2}
+import other.module
+@{binding_strength=1}
+let row = [{id = 1, at = @2024-01-02T03:04:05Z}]
+from x
+filter d < @2024-01-02 + 5days && id == $1
+
+--------------------------------------------------------------------------------
+
+(program
+  (module_definition
+    (keyword_module)
+    (identifier)
+    (variable
+      (keyword_let)
+      (identifier)
+      (literal
+        (integer)))
+    (type_definition
+      (keyword_type)
+      (identifier)
+      (field
+        (identifier))
+      (literal
+        (keyword_null))))
+  (enum_definition
+    (keyword_enum)
+    (identifier)
+    (tuple
+      (assignment
+        (identifier)
+        (literal
+          (integer)))
+      (assignment
+        (identifier)
+        (literal
+          (integer)))))
+  (import_statement
+    (keyword_import)
+    (field
+      (identifier)
+      (identifier)))
+  (annotation
+    (tuple
+      (assignment
+        (identifier)
+        (literal
+          (integer)))))
+  (variable
+    (keyword_let)
+    (identifier)
+    (array
+      (tuple
+        (assignment
+          (identifier)
+          (literal
+            (integer)))
+        (assignment
+          (identifier)
+          (timestamp)))))
+  (pipeline
+    (from
+      (keyword_from)
+      (field
+        (identifier)))
+    (transforms
+      (filter
+        (keyword_filter)
+        (binary_expression
+          (binary_expression
+            (field
+              (identifier))
+            (binary_expression
+              (date)
+              (literal
+                (duration))))
+          (binary_expression
+            (field
+              (identifier))
+            (param)))))))

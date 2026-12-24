@@ -11,15 +11,14 @@ derive name = f"{c.last_name}, {c.first_name}"
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (derives
         (keyword_derive)
-        (term
-          (assignment
-            (field
-              (identifier))
-            (f_string)))))))
+        (assignment
+          (identifier)
+          (f_string))))))
 
 ================================================================================
 S Strings
@@ -34,15 +33,14 @@ select db_version = s"version()"
   (pipeline
     (from
       (keyword_from)
-      (identifier))
+      (field
+        (identifier)))
     (transforms
       (select
         (keyword_select)
-        (term
-          (assignment
-            (field
-              (identifier))
-            (s_string)))))))
+        (assignment
+          (identifier)
+          (s_string))))))
 
 ================================================================================
 S Strings functions
