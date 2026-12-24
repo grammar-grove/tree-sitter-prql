@@ -537,3 +537,264 @@ filter d < @2024-01-02 + 5days && id == $1
             (field
               (identifier))
             (param)))))))
+
+================================================================================
+Transform names as column names
+================================================================================
+
+from a
+select {sort, take, group}
+filter from > 1
+select group
+sort loop
+select !{take, loop}
+derive join = window + 1
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (from
+      (keyword_from)
+      (field
+        (identifier)))
+    (transforms
+      (select
+        (keyword_select)
+        (tuple
+          (field
+            (identifier))
+          (field
+            (identifier))
+          (field
+            (identifier))))
+      (filter
+        (keyword_filter)
+        (binary_expression
+          (field
+            (identifier))
+          (literal
+            (integer))))
+      (select
+        (keyword_select)
+        (field
+          (identifier)))
+      (sorts
+        (keyword_sort)
+        (field
+          (identifier)))
+      (select
+        (keyword_select)
+        (unary_expression
+          (tuple
+            (field
+              (identifier))
+            (field
+              (identifier)))))
+      (derives
+        (keyword_derive)
+        (assignment
+          (identifier)
+          (binary_expression
+            (field
+              (identifier))
+            (literal
+              (integer))))))))
+
+================================================================================
+A space after two dots ends a range
+================================================================================
+
+from a
+window rows:0.. (derive {s = sum x})
+filter (d | in 5.. )
+window rows:..0 (derive {t = sum x})
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (from
+      (keyword_from)
+      (field
+        (identifier)))
+    (transforms
+      (window
+        (keyword_window)
+        (named_argument
+          (identifier)
+          (range
+            (literal
+              (integer))))
+        (derives
+          (keyword_derive)
+          (tuple
+            (assignment
+              (identifier)
+              (function_call
+                (field
+                  (identifier))
+                (field
+                  (identifier)))))))
+      (filter
+        (keyword_filter)
+        (nested_pipeline
+          (field
+            (identifier))
+          (pipe)
+          (function_call
+            (field
+              (identifier))
+            (range
+              (literal
+                (integer))))))
+      (window
+        (keyword_window)
+        (named_argument
+          (identifier)
+          (range
+            (literal
+              (integer))))
+        (derives
+          (keyword_derive)
+          (tuple
+            (assignment
+              (identifier)
+              (function_call
+                (field
+                  (identifier))
+                (field
+                  (identifier))))))))))
+
+================================================================================
+A variable or function holding a from
+================================================================================
+
+let a = from t
+let b = x -> from x
+from a
+
+--------------------------------------------------------------------------------
+
+(program
+  (variable
+    (keyword_let)
+    (identifier)
+    (from
+      (keyword_from)
+      (field
+        (identifier))))
+  (function_definition
+    (keyword_let)
+    (identifier)
+    (parameter
+      (identifier))
+    (from
+      (keyword_from)
+      (field
+        (identifier))))
+  (pipeline
+    (from
+      (keyword_from)
+      (field
+        (identifier)))))
+
+================================================================================
+Dates with one digit months and days
+================================================================================
+
+filter d > @2022-1-5 && t < @2022-1-5T10:00:00+0200
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (filter
+      (keyword_filter)
+      (binary_expression
+        (binary_expression
+          (field
+            (identifier))
+          (date))
+        (binary_expression
+          (field
+            (identifier))
+          (timestamp))))))
+
+================================================================================
+Comment and blank lines between steps and statements
+================================================================================
+
+from a
+
+
+# one
+
+# two
+filter x
+# three
+
+# four
+let y = 1
+# five
+
+from y
+# six
+| take 1
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (from
+      (keyword_from)
+      (field
+        (identifier)))
+    (comment)
+    (comment)
+    (transforms
+      (filter
+        (keyword_filter)
+        (field
+          (identifier)))
+      (comment)
+      (comment)))
+  (variable
+    (keyword_let)
+    (identifier)
+    (literal
+      (integer)))
+  (comment)
+  (pipeline
+    (from
+      (keyword_from)
+      (field
+        (identifier)))
+    (comment)
+    (pipe)
+    (transforms
+      (takes
+        (keyword_take)
+        (literal
+          (integer))))))
+
+================================================================================
+A parenthesised call as the callee
+================================================================================
+
+let res = (add 1) 2
+
+--------------------------------------------------------------------------------
+
+(program
+  (variable
+    (keyword_let)
+    (identifier)
+    (function_call
+      (function_call
+        (field
+          (identifier))
+        (literal
+          (integer)))
+      (literal
+        (integer)))))

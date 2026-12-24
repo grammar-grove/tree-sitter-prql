@@ -21,29 +21,6 @@ const BINARY = [
 ];
 const PREC = { RANGE: 8, UNARY: 9 };
 
-// Transform names are not reserved: they also name arguments and tuple fields.
-const SOFT_KEYWORDS = [
-  "from",
-  "from_text",
-  "derive",
-  "filter",
-  "select",
-  "aggregate",
-  "group",
-  "sort",
-  "take",
-  "window",
-  "join",
-  "append",
-  "remove",
-  "intersect",
-  "loop",
-];
-
-function softName($, name, words = SOFT_KEYWORDS) {
-  return field(name, choice($.identifier, ...words.map((word) => alias($[`keyword_${word}`], $.identifier))));
-}
-
 // A quoted string spans lines and takes backslash escapes; three quotes allow one or two quotes in the body.
 const ESCAPE = /\\(.|\r?\n)/;
 function quoted(quote) {
@@ -62,6 +39,12 @@ function prefixed(prefix) {
   return token(seq(prefix, choice(...quoted('"'), ...quoted("'"))));
 }
 
+// Statements, the last of which needs no separator.
+function repeat1Statement(separated, closed, last) {
+  const complete = choice(separated, closed);
+  return choice(seq(repeat1(complete), optional(last)), last);
+}
+
 function commaList(item) {
   return seq(item, repeat(seq(",", item)), optional(","));
 }
@@ -71,8 +54,9 @@ module.exports = grammar({
 
   word: ($) => $.identifier,
 
-  // A newline ends a call. It is only a token where a call may end; elsewhere it is whitespace.
-  externals: ($) => [$._newline],
+  // A newline ends a call. It is only a token where a call may end; elsewhere it is whitespace. A `..` followed
+  // by a space has no upper bound.
+  externals: ($) => [$._newline, $._open_range],
 
   // A backslash starting a line continues the previous one.
   extras: ($) => [/[\s\uFEFF]/, $.comment, "\\"],
@@ -85,12 +69,19 @@ module.exports = grammar({
   ],
 
   rules: {
-    program: ($) => seq(optional($._newline), repeat(seq($._statement, optional($._separators)))),
+    // Statements are separated by newlines. A pipeline that ends in a separator has already taken it.
+    program: ($) => seq(optional($._newline), optional($._statements)),
+
+    _statements: ($) =>
+      repeat1Statement(
+        seq($._statement, $._separators),
+        alias($._closed_pipeline, $.pipeline),
+        choice($._statement, alias($._open_pipeline, $.pipeline)),
+      ),
 
     _statement: ($) =>
       choice(
         $.prql,
-        $.pipeline,
         $.variable,
         $.function_definition,
         $.module_definition,
@@ -108,7 +99,7 @@ module.exports = grammar({
     annotation: ($) => seq("@", $.tuple),
 
     module_definition: ($) =>
-      seq($.keyword_module, field("name", $.identifier), "{", repeat(seq($._statement, optional($._separators))), "}"),
+      seq($.keyword_module, field("name", $.identifier), "{", optional($._newline), optional($._statements), "}"),
 
     type_definition: ($) => seq($.keyword_type, field("name", $.identifier), "=", field("type", $._type)),
 
@@ -123,7 +114,7 @@ module.exports = grammar({
           $.keyword_let,
           field("name", $.identifier),
           optional($.type_annotation),
-          optional(seq("=", field("value", $._call))),
+          optional(seq("=", field("value", choice($.from, $._call)))),
         ),
       ),
 
@@ -139,7 +130,7 @@ module.exports = grammar({
           repeat($.parameter),
           "->",
           optional(field("return_type", $.type_annotation)),
-          field("logic", $._call),
+          field("logic", choice($.from, $._call)),
         ),
       ),
 
@@ -152,7 +143,7 @@ module.exports = grammar({
           repeat($.parameter),
           "->",
           optional(field("return_type", $.type_annotation)),
-          field("logic", $._call),
+          field("logic", choice($.from, $._call)),
         ),
       ),
 
@@ -174,10 +165,14 @@ module.exports = grammar({
 
     function_type: ($) => prec.right(seq($.keyword_func, optional(seq(repeat($._type_term), "->", $._type_term)))),
 
-    // A pipeline: a first step, then more steps, each after `|` or a newline. `from` starts a new pipeline.
-    pipeline: ($) => prec.right(seq(choice($.from, $._call), optional(seq($._separators, optional($.transforms))))),
-
-    transforms: ($) => prec.right(choice(seq(repeat1(seq($._step, $._separators)), optional($._step)), $._step)),
+    // A pipeline: a first step, then more steps, each after `|` or a newline. `from` starts a new pipeline. The
+    // two forms differ in whether the last separator belongs to the pipeline.
+    _closed_pipeline: ($) =>
+      prec.right(seq($._head, $._separators, optional(alias($._closed_transforms, $.transforms)))),
+    _open_pipeline: ($) => seq($._head, optional(seq($._separators, alias($._open_transforms, $.transforms)))),
+    _head: ($) => choice($.from, $._call),
+    _closed_transforms: ($) => repeat1(seq($._step, $._separators)),
+    _open_transforms: ($) => seq(optional($._closed_transforms), $._step),
 
     _step: ($) => choice($._call, $.into),
 
@@ -216,33 +211,17 @@ module.exports = grammar({
     from_text: ($) => prec.right(seq($.keyword_from_text, repeat1($._argument))),
     into: ($) => seq($.keyword_into, field("name", $.identifier)),
 
-    function_call: ($) => prec.dynamic(1, prec.right(seq(field("name", $.field), repeat1($._argument)))),
+    function_call: ($) =>
+      prec.dynamic(1, prec.right(seq(field("name", choice($.field, $._parenthesized)), repeat1($._argument)))),
 
     _argument: ($) => choice($.named_argument, alias($._argument_assignment, $.assignment), $._expression),
 
-    named_argument: ($) => seq(softName($, "name"), ":", field("value", $._expression)),
+    named_argument: ($) => seq(field("name", $.identifier), ":", field("value", $._expression)),
 
-    _argument_assignment: ($) => seq(softName($, "alias"), "=", field("value", $._expression)),
+    _argument_assignment: ($) => seq(field("alias", $.identifier), "=", field("value", $._expression)),
 
     // An alias for a whole call, as in a tuple item `total = sum x`.
-    assignment: ($) =>
-      seq(
-        softName(
-          $,
-          "alias",
-          // A step starting with `from` is a new pipeline, never an alias.
-          SOFT_KEYWORDS.filter((word) => word !== "from"),
-        ),
-        "=",
-        field("value", choice($._transform, $.function_call, $._expression)),
-      ),
-
-    _from_assignment: ($) =>
-      seq(
-        field("alias", alias($.keyword_from, $.identifier)),
-        "=",
-        field("value", choice($.function_call, $._expression)),
-      ),
+    assignment: ($) => seq(field("alias", $.identifier), "=", field("value", choice($.function_call, $._expression))),
 
     _expression: ($) =>
       choice(
@@ -278,8 +257,8 @@ module.exports = grammar({
 
     array: ($) => seq("[", optional(commaList($._item)), "]"),
 
-    _item: ($) =>
-      choice($._transform, $.function_call, $.assignment, alias($._from_assignment, $.assignment), $._expression),
+    // Transforms are not items, so that their names can be column names: `{sort, take}`.
+    _item: ($) => choice($.function_call, $.assignment, $._expression),
 
     case: ($) =>
       seq(
@@ -323,6 +302,7 @@ module.exports = grammar({
           PREC.RANGE,
           seq(field("from", $._expression), field("operator", ".."), optional(field("till", $._expression))),
         ),
+        prec.right(PREC.RANGE, seq(field("from", $._expression), field("operator", alias($._open_range, "..")))),
         prec.right(PREC.RANGE, seq(field("operator", ".."), field("till", $._expression))),
       ),
 
@@ -356,10 +336,10 @@ module.exports = grammar({
     // A raw string has no escapes and ends on its own line.
     r_string: (_) => token(choice(/r"[^"\r\n]*"/, /r'[^'\r\n]*'/)),
 
-    date: (_) => /@[0-9]{4}-[0-9]{2}-[0-9]{2}/,
-    time: (_) => /@[0-9]{2}(:[0-9]{2}(:[0-9]{2}(\.[0-9]{1,6})?)?)?(Z|[+-][0-9]{2}:?[0-9]{2})?/,
+    date: (_) => /@[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}/,
+    time: (_) => /@[0-9]{2}(:[0-9]{2}(:[0-9]{2}(\.[0-9]{1,6})?)?)?(Z|[+-][0-9]{1,2}(:?[0-9]{2})?)?/,
     timestamp: (_) =>
-      /@[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}(:[0-9]{2}(:[0-9]{2}(\.[0-9]{1,6})?)?)?(Z|[+-][0-9]{2}:?[0-9]{2})?/,
+      /@[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}T[0-9]{2}(:[0-9]{2}(:[0-9]{2}(\.[0-9]{1,6})?)?)?(Z|[+-][0-9]{1,2}(:?[0-9]{2})?)?/,
 
     param: (_) => /\$[\p{L}\p{N}_.]+/,
 

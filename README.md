@@ -20,7 +20,10 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 
 - The `{expression}` parts of f-strings and s-strings are not parsed; the whole string is one token.
 - Strings delimited by five or more quotes are not supported; use one or three.
-- Statements that PRQL requires on separate lines are also accepted on one line.
+- A transform name used as a column is read as the transform where a step can start: at the start of a line and
+  just inside parentheses. Write `(this.sort > 1)` or use backticks.
+- A range ends at `..` followed by a space or a newline, as in PRQL, so `1 .. 5` is not one range.
+- A date or time followed directly by more digits or words (`@2022-13`) parses as separate values instead of failing.
 - Unknown transforms and wrong argument types, which the compiler rejects, parse as function calls.
 - The older `case {..}` spelling is accepted beside `case [..]`.
 

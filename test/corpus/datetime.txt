@@ -180,10 +180,7 @@ derive order <  @2022-12-31T16:54:32.123456+02
         (binary_expression
           (field
             (identifier))
-          (binary_expression
-            (timestamp)
-            (literal
-              (integer))))))))
+          (timestamp))))))
 
 ================================================================================
 Timestamp UTC-2
@@ -206,7 +203,4 @@ derive order <  @2022-12-31T16:54:32.123456-02
         (binary_expression
           (field
             (identifier))
-          (binary_expression
-            (timestamp)
-            (literal
-              (integer))))))))
+          (timestamp))))))

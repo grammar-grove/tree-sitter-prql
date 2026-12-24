@@ -24,7 +24,7 @@ Remove
 ================================================================================
 
 from employees_1
-append employees_2
+remove employees_2
 
 --------------------------------------------------------------------------------
 
@@ -36,7 +36,7 @@ append employees_2
         (identifier)))
     (transforms
       (append
-        (keyword_append)
+        (keyword_remove)
         (field
           (identifier))))))
 
