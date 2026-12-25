@@ -206,7 +206,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "tuple"
+          "name": "_expression"
         }
       ]
     },
@@ -1526,6 +1526,10 @@
               },
               {
                 "type": "SYMBOL",
+                "name": "lambda"
+              },
+              {
+                "type": "SYMBOL",
                 "name": "_expression"
               }
             ]
@@ -1834,6 +1838,10 @@
         {
           "type": "SYMBOL",
           "name": "function_call"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "lambda"
         },
         {
           "type": "SYMBOL",

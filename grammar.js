@@ -118,7 +118,7 @@ module.exports = grammar({
 
     prql: ($) => prec.right(seq($.keyword_prql, repeat($.named_argument))),
 
-    annotation: ($) => seq("@", $.tuple),
+    annotation: ($) => seq("@", $._expression),
 
     module_definition: ($) =>
       seq($.keyword_module, field("name", $.identifier), "{", optional($._newline), optional($._statements), "}"),
@@ -242,7 +242,8 @@ module.exports = grammar({
     _argument_assignment: ($) => seq(field("alias", $._name), "=", field("value", $._expression)),
 
     // An alias for a whole call, as in a tuple item `total = sum x`.
-    assignment: ($) => seq(field("alias", $._name), "=", field("value", choice($.function_call, $._expression))),
+    assignment: ($) =>
+      seq(field("alias", $._name), "=", field("value", choice($.function_call, $.lambda, $._expression))),
 
     _expression: ($) =>
       choice(
@@ -278,7 +279,7 @@ module.exports = grammar({
     array: ($) => seq("[", optional(commaList($._item)), "]"),
 
     // Transforms are not items, so that their names can be column names: `{sort, take}`.
-    _item: ($) => choice($.function_call, $.assignment, $._expression),
+    _item: ($) => choice($.function_call, $.lambda, $.assignment, $._expression),
 
     case: ($) => seq($.keyword_case, "[", optional(commaList($.case_condition)), "]"),
 

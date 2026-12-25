@@ -1352,3 +1352,53 @@ sort .c
       (field
         table: (identifier)
         name: (identifier)))))
+
+================================================================================
+An annotation that is a name
+================================================================================
+
+@fixed
+let b = 1
+
+--------------------------------------------------------------------------------
+
+(program
+  (annotation
+    (field
+      (identifier)))
+  (variable
+    (keyword_let)
+    (identifier)
+    (literal
+      (integer))))
+
+================================================================================
+Functions as tuple items
+================================================================================
+
+derive {
+  y = func a -> a,
+  func b -> b,
+}
+
+--------------------------------------------------------------------------------
+
+(program
+  (pipeline
+    (derives
+      (keyword_derive)
+      (tuple
+        (assignment
+          (identifier)
+          (lambda
+            (keyword_func)
+            (parameter
+              (identifier))
+            (field
+              (identifier))))
+        (lambda
+          (keyword_func)
+          (parameter
+            (identifier))
+          (field
+            (identifier)))))))
